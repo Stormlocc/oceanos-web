@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 import numpy as np
 from osgeo import gdal
@@ -131,6 +132,39 @@ class ExportarTests(unittest.TestCase):
         export(self.cat, AOI, self.out)
         self.assertEqual(sorted(p for p in Path(self.storage).rglob('*') if 'catalog' not in p.parts),
                          [p for p in before if 'catalog' not in p.parts])
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'ultimo.json'])
+
+    def test_only_month_folders_are_deleted(self):
+        for name in ('2026-08', '2026-07.parcial', '.trabajo', 'otra', 'x2026-08'):
+            (self.out/name).mkdir(parents=True)
+        (self.out/'otra'/'dato.txt').write_text('no tocar')
+        export(self.cat, AOI, self.out)
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'otra', 'ultimo.json', 'x2026-08'])
+        self.assertEqual((self.out/'otra'/'dato.txt').read_text(), 'no tocar')
+
+    def test_salida_overlapping_storage_raises_before_touching_anything(self):
+        parent = self.storage.parent
+        for salida in (self.storage, parent, self.storage/'superimagen', self.storage/'web'):
+            before = sorted(p for p in parent.rglob('*'))
+            with self.assertRaises(ValueError):
+                export(self.cat, AOI, salida)
+            self.assertEqual(sorted(p for p in parent.rglob('*')), before)
+
+    def test_unserializable_manifest_fails_before_the_swap(self):
+        export(self.cat, AOI, self.out)
+        antes = (self.out/'ultimo.json').read_text()
+        (self.out/'2026-09'/'marca.txt').write_text('mes anterior intacto')
+        (self.out/'2026-08').mkdir()
+        with mock.patch('exportador.exportar.stamp', return_value=float('nan')):
+            with self.assertRaises(ValueError):
+                export(self.cat, AOI, self.out)
+        self.assertEqual((self.out/'ultimo.json').read_text(), antes)
+        self.assertEqual((self.out/'2026-09'/'marca.txt').read_text(), 'mes anterior intacto')
+        self.assertTrue((self.out/'2026-08').is_dir())
+        self.assertFalse((self.out/'2026-09.parcial').exists())
+
+    def test_manifest_is_written_through_a_temp_file(self):
+        export(self.cat, AOI, self.out)
         self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'ultimo.json'])
 
     def test_no_month_or_layers_raise(self):

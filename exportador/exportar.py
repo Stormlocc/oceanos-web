@@ -1,5 +1,6 @@
 """Copia del último mes para el sitio: COG en Web Mercator, ultimo.json y borrado de los meses anteriores."""
 import json
+import re
 import shutil
 from pathlib import Path
 from oceanos.catalog import stamp
@@ -98,10 +99,37 @@ def days(catalog, aoi, month, layers):
             for zone, sensor in pairs}
 
 
+GENERATED = re.compile(r'^(\d{4}-\d{2}(\.parcial)?|\.trabajo)$')
+
+
+def check_output(salida, storage):
+    """ValueError si `salida` es el storage de OCEANOS, está dentro de él o lo contiene."""
+    salida, storage = Path(salida).resolve(), Path(storage).resolve()
+    if salida == storage or storage in salida.parents or salida in storage.parents:
+        raise ValueError(f'--salida ({salida}) no puede ser el storage de OCEANOS ({storage}), estar dentro de él ni '
+                         'contenerlo: use una carpeta propia para la web')
+
+
+def publish(salida, staging, month, manifest):
+    """Reemplaza los meses generados por el nuevo (solo carpetas AAAA-MM) y escribe ultimo.json con un renombrado."""
+    try:
+        text = json.dumps(manifest, ensure_ascii=False, indent=1, allow_nan=False)      # antes de borrar nada
+    except ValueError:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    for old in salida.iterdir():
+        if old.is_dir() and old != staging and GENERATED.match(old.name):
+            shutil.rmtree(old)
+    staging.rename(salida/month)
+    temporary = salida/'ultimo.json.tmp'
+    temporary.write_text(text)
+    temporary.replace(salida/'ultimo.json')
+
+
 def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(), sensors=None):
     """Escribe salida/<mes>/ y salida/ultimo.json; devuelve el manifiesto.
 
-    Construye el mes en salida/<mes>.parcial y lo renombra al final; borra los meses anteriores.
+    Construye el mes en salida/<mes>.parcial y lo renombra al final; borra los meses anteriores (solo carpetas AAAA-MM; `salida` debe ser una carpeta propia).
     `configs` (perfiles de OCEANOS) producen las escenas diarias.
     `sensors` limita a esos sensores. El trabajo intermedio en UTM va en salida/.trabajo y se borra al terminar.
     """
@@ -109,6 +137,7 @@ def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(
     if not month:
         raise ValueError('No hay compuestos mensuales: corra oceanos run o oceanos componer primero')
     salida = Path(salida)
+    check_output(salida, catalog.storage)
     staging = salida/(month+'.parcial')
     shutil.rmtree(staging, ignore_errors=True)
     layers = []
@@ -128,9 +157,5 @@ def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(
                 'capas': layers, 'bytes': sum(layer['bytes'] for layer in layers),
                 'zonas_sensores': sorted({f"{l['zona']}/{l['sensor']}" for l in layers if l['tipo'] == 'mensual'}),
                 'dias': days(catalog, aoi, month, layers)}
-    for old in salida.iterdir():
-        if old.is_dir() and old != staging:
-            shutil.rmtree(old)
-    staging.rename(salida/month)
-    (salida/'ultimo.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1, allow_nan=False))
+    publish(salida, staging, month, manifest)
     return manifest

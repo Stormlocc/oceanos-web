@@ -1,4 +1,5 @@
 """Escenas diarias de calidad de agua: enmascaradas, unidas por día y exportadas como COG web."""
+import tempfile
 from pathlib import Path
 import numpy as np
 from osgeo import gdal
@@ -14,7 +15,9 @@ setUpModule, tearDownModule = sin_red.setUpModule, sin_red.tearDownModule
 class DailyTests(StorageCase):
     def setUp(self):
         super().setUp()
-        self.out = Path(self.temp.name)/'web'
+        web = tempfile.TemporaryDirectory()      # fuera del storage: export lo exige
+        self.addCleanup(web.cleanup)
+        self.out = Path(web.name)/'web'
         self.config = config_for('2025-12-01', '2026-01-01')
         half = full(0.001); half[:, 3:] = np.nan
         cirrus = np.zeros(SHAPE, bool); cirrus[0, 0] = True
