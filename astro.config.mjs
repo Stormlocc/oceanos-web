@@ -8,5 +8,5 @@ export default defineConfig({
   trailingSlash: 'always',
   build: { format: 'directory' },
   integrations: [datosLocales({ raiz: 'datos-locales/web', prefijo: '/datos/' })],
-  vite: { optimizeDeps: { include: ['maplibre-gl', 'geotiff'] } },
+  vite: { optimizeDeps: { include: ['maplibre-gl', 'geotiff'] }, worker: { format: 'es' } },
 });

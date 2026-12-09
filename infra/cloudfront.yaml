@@ -1,0 +1,148 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Water2Coast: una distribución de CloudFront delante del bucket oceanos-web.
+  El sitio estático vive en s3://BUCKET/sitio/ y los datos de OCEANOS
+  (ultimo.json y COG) en s3://BUCKET/datos/. El bucket sigue privado: solo
+  CloudFront lo lee, con Origin Access Control.
+
+Parameters:
+  NombreBucket:
+    Type: String
+    Default: oceanos-web
+    Description: Bucket existente con los prefijos sitio/ y datos/.
+  RegionBucket:
+    Type: String
+    Default: us-east-2
+    Description: Región del bucket.
+
+Resources:
+  AccesoOrigen:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${NombreBucket}-oac'
+        Description: Lectura del bucket de Water2Coast desde CloudFront
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # Directorios a index.html: /es/mapa/ -> /es/mapa/index.html y /es/mapa -> 301 /es/mapa/.
+  FuncionIndice:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub '${AWS::StackName}-indice'
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Sirve index.html en las rutas de directorio
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var r = event.request;
+          var u = r.uri;
+          if (u.endsWith('/')) { r.uri = u + 'index.html'; return r; }
+          var ultimo = u.split('/').pop();
+          if (ultimo.indexOf('.') === -1) {
+            var qs = Object.keys(r.querystring).map(function (k) { return k + '=' + r.querystring[k].value; }).join('&');
+            return { statusCode: 301, statusDescription: 'Moved Permanently',
+                     headers: { location: { value: u + '/' + (qs ? '?' + qs : '') } } };
+          }
+          return r;
+        }
+
+  # CORS para los datos: permite que científicos lean los COG desde otros sitios
+  # (QGIS, notebooks, otros visores) con peticiones de rango.
+  CabecerasDatos:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-datos-cors'
+        CorsConfig:
+          AccessControlAllowCredentials: false
+          AccessControlAllowHeaders: { Items: ['Range', 'If-None-Match', 'If-Modified-Since'] }
+          AccessControlAllowMethods: { Items: [GET, HEAD, OPTIONS] }
+          AccessControlAllowOrigins: { Items: ['*'] }
+          AccessControlExposeHeaders: { Items: ['Content-Range', 'Content-Length', 'Accept-Ranges', 'ETag'] }
+          AccessControlMaxAgeSec: 86400
+          OriginOverride: true
+        SecurityHeadersConfig:
+          ContentTypeOptions: { Override: true }
+
+  Distribucion:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: Water2Coast, sitio y datos de OCEANOS
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Origins:
+          - Id: sitio
+            DomainName: !Sub '${NombreBucket}.s3.${RegionBucket}.amazonaws.com'
+            OriginPath: /sitio
+            OriginAccessControlId: !GetAtt AccesoOrigen.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+          - Id: datos
+            DomainName: !Sub '${NombreBucket}.s3.${RegionBucket}.amazonaws.com'
+            OriginAccessControlId: !GetAtt AccesoOrigen.Id
+            S3OriginConfig: { OriginAccessIdentity: '' }
+        DefaultCacheBehavior:
+          TargetOriginId: sitio
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt FuncionIndice.FunctionMetadata.FunctionARN
+        CacheBehaviors:
+          - PathPattern: /datos/*
+            TargetOriginId: datos
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS]
+            CachedMethods: [GET, HEAD, OPTIONS]
+            Compress: false                                              # los COG ya van comprimidos; además respeta Range
+            CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+            OriginRequestPolicyId: 88a5eaf4-2fd4-4709-b370-b4c650ea3fcf  # Managed-CORS-S3Origin
+            ResponseHeadersPolicyId: !Ref CabecerasDatos
+        # Sin s3:ListBucket, S3 responde 403 a lo que no existe: se muestra la página 404.
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 404
+            ResponsePagePath: /404.html
+            ErrorCachingMinTTL: 60
+
+  # OJO: una política de bucket reemplaza la que ya exista. Revisar antes de
+  # desplegar (infra/README.md, paso 1) y fusionar a mano si el bucket ya tiene una.
+  PoliticaBucket:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref NombreBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: LecturaDesdeCloudFront
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource:
+              - !Sub 'arn:aws:s3:::${NombreBucket}/sitio/*'
+              - !Sub 'arn:aws:s3:::${NombreBucket}/datos/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribucion}'
+
+Outputs:
+  Dominio:
+    Description: Dirección pública del sitio
+    Value: !Sub 'https://${Distribucion.DomainName}/'
+  IdDistribucion:
+    Description: Para invalidar la caché tras publicar (scripts/desplegar.sh)
+    Value: !Ref Distribucion

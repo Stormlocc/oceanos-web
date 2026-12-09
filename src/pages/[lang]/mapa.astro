@@ -1,0 +1,110 @@
+---
+import 'maplibre-gl/dist/maplibre-gl.css';
+import '../../styles/visor.css';
+import Base from '../../layouts/Base.astro';
+import Icono from '../../components/Icono.astro';
+import { IDIOMAS, t, DICCIONARIOS, type Idioma } from '../../i18n';
+import { ZONAS, SENSORES } from '../../datos/zonas';
+import { FAMILIAS, ORDEN_PANEL } from '../../datos/variables';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+const herramientas = [
+  ['buscar', 'i-lupa', 'mapa.buscar'], ['acercar', 'i-mas', 'mapa.acercar'], ['alejar', 'i-menos', 'mapa.alejar'],
+  ['ubicacion', 'i-ubic', 'mapa.ubicacion'], ['dibujar', 'i-area', 'mapa.dibujar'], ['cortina', 'i-cortina', 'mapa.cortina'],
+  ['base', 'i-capas', 'mapa.base'], ['compartir', 'i-compartir', 'mapa.compartir'], ['descargar', 'i-descarga', 'mapa.descargar'], ['ayuda', 'i-ayuda', 'mapa.ayuda'],
+] as const;
+const iconoFamilia: Record<string, string> = { turbidez: 'v-turbidez', clorofila: 'v-clorofila', luz: 'v-luz', sargazo: 'v-sargazo' };
+---
+<Base lang={lang} pagina="mapa" titulo={t(lang, 'mapa.titulo')} oscuro pie={false} clase="cuerpo-visor">
+  <div class="visor" data-lang={lang} data-textos={JSON.stringify(DICCIONARIOS[lang])}>
+    <div class="visor-fondo" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 1200 600" preserveAspectRatio="none"><path d="M0 120 Q150 100 300 120 T600 120 T900 120 T1200 120 M0 300 Q150 280 300 300 T600 300 T900 300 T1200 300 M0 480 Q150 460 300 480 T600 480 T900 480 T1200 480" /></svg></div>
+    <div id="mapa" class="visor-mapa" role="region" aria-label={t(lang, 'mapa.titulo')}></div>
+    <div id="mapa-b" class="visor-mapa visor-mapa-b" hidden aria-hidden="true"></div>
+    <div class="cortina-mango" hidden><span class="cortina-etiqueta" data-cortina-etiqueta></span><button type="button" aria-label={t(lang, 'mapa.cortina')}><Icono nombre="i-cortina" /></button></div>
+    <div class="visor-vineta" aria-hidden="true"></div>
+
+    <aside class="panel" aria-label={t(lang, 'mapa.que_ver')}>
+      <button class="panel-asa" type="button" aria-expanded="true" aria-controls="panel-cuerpo"><span></span><span class="vh">{t(lang, 'mapa.que_ver')}</span></button>
+      <div class="panel-cuerpo" id="panel-cuerpo">
+        <h2 class="panel-t">{t(lang, 'mapa.que_ver')}</h2>
+        <div class="familias" role="radiogroup" aria-label={t(lang, 'mapa.que_ver')}>
+          {ORDEN_PANEL.map((f) => (
+            <button type="button" role="radio" aria-checked="false" data-familia={f}>
+              <Icono nombre={iconoFamilia[f]} />
+              <span><b>{FAMILIAS[f].nombre[lang].replace(/ \(.*\)$/, '')}</b><small>{FAMILIAS[f].pregunta[lang]}</small></span>
+            </button>
+          ))}
+        </div>
+        <h3 class="panel-t2">{t(lang, 'mapa.satelite')}</h3>
+        <div class="sensores" role="radiogroup" aria-label={t(lang, 'mapa.satelite')}>
+          {SENSORES.map((s) => (
+            <button type="button" role="radio" aria-checked="false" data-sensor={s.id}><b>{s.nombre.replace(' 8/9', '').replace('Sentinel-3 ', '')}</b><span class="mono">{s.detalle}</span></button>
+          ))}
+        </div>
+        <p class="motivo" data-motivo hidden></p>
+        <p class="fase2"><span>{t(lang, 'mapa.fase2')}</span><span>{t(lang, 'mapa.fase2.txt')}</span></p>
+        <h3 class="panel-t2">{t(lang, 'mapa.zona')}</h3>
+        <div class="zonas">
+          {ZONAS.map((z) => <button type="button" data-zona={z.id} aria-pressed="false">{z.nombre}</button>)}
+        </div>
+        <details class="avanzadas">
+          <summary>{t(lang, 'mapa.avanzadas')}<Icono nombre="i-flecha" /></summary>
+          <label class="campo"><span>{t(lang, 'mapa.algoritmo')}</span><select data-algoritmo></select></label>
+          <fieldset class="campo limites">
+            <legend>{t(lang, 'mapa.limites')}</legend>
+            <label><span>{t(lang, 'mapa.min')}</span><input type="number" step="any" inputmode="decimal" data-min /></label>
+            <label><span>{t(lang, 'mapa.max')}</span><input type="number" step="any" inputmode="decimal" data-max /></label>
+            <button type="button" class="enlace" data-restablecer>{t(lang, 'mapa.restablecer')}</button>
+          </fieldset>
+          <label class="campo check"><input type="checkbox" data-obs /><span>{t(lang, 'mapa.observaciones')}</span></label>
+        </details>
+      </div>
+    </aside>
+
+    <div class="herramientas" role="toolbar" aria-label={t(lang, 'mapa.herramientas')} aria-orientation="vertical">
+      {herramientas.map(([id, ic, k]) => (
+        <button type="button" data-h={id} aria-label={t(lang, k)} title={t(lang, k)}><Icono nombre={ic} /></button>
+      ))}
+    </div>
+
+    <section class="leyenda" aria-label={t(lang, 'mapa.leyenda')}>
+      <h2 data-l-titulo></h2>
+      <p class="mono l-sub" data-l-sub></p>
+      <div class="l-escala"><div class="l-barra" data-l-barra></div><ol class="l-num mono" data-l-num></ol><ol class="l-pal" data-l-pal></ol></div>
+      <p class="l-metodo" data-l-metodo></p>
+      <label class="l-opacidad"><span>{t(lang, 'mapa.opacidad')}</span><input type="range" min="0" max="100" data-opacidad /></label>
+    </section>
+
+    <section class="tiempo" aria-label={t(lang, 'mapa.dias')}>
+      <button type="button" class="t-play" data-play aria-label={t(lang, 'mapa.reproducir')}><Icono nombre="i-play" /></button>
+      <div class="t-centro">
+        <ol class="t-meses" data-meses></ol>
+        <ol class="t-dias" data-dias aria-label={t(lang, 'mapa.dias')}></ol>
+      </div>
+      <div class="t-modo" role="radiogroup" aria-label={t(lang, 'mapa.mes_completo')}>
+        <button type="button" role="radio" data-modo="mes" aria-checked="true">{t(lang, 'mapa.mes_completo')}</button>
+        <button type="button" role="radio" data-modo="dia" aria-checked="false">{t(lang, 'mapa.por_dia')}</button>
+      </div>
+    </section>
+
+    <div class="flotante pixel" data-pixel hidden role="dialog" aria-label={t(lang, 'pixel.titulo')}></div>
+    <div class="flotante area" data-area hidden role="dialog" aria-label={t(lang, 'area.titulo')}></div>
+    <div class="flotante menu" data-menu hidden></div>
+    <div class="buscador" data-buscador hidden>
+      <label class="vh" for="buscar-lugar">{t(lang, 'mapa.buscar')}</label>
+      <Icono nombre="i-lupa" />
+      <input id="buscar-lugar" type="search" autocomplete="off" placeholder={t(lang, 'mapa.buscar')} role="combobox" aria-expanded="false" aria-controls="buscar-res" />
+      <ul id="buscar-res" role="listbox"></ul>
+    </div>
+    <div class="dibujo-barra" data-dibujo hidden><span>{t(lang, 'mapa.dibujar.ayuda')}</span><button type="button" class="boton oro" data-terminar>{t(lang, 'mapa.terminar')}</button><button type="button" class="boton linea" data-cancelar>{t(lang, 'mapa.cancelar')}</button></div>
+    <p class="aviso" data-aviso role="status" aria-live="polite"></p>
+    <div class="cargando" data-cargando><span></span>{t(lang, 'mapa.cargando')}</div>
+
+    <dialog class="guia" data-guia aria-labelledby="guia-t">
+      <h2 id="guia-t">{t(lang, 'guia.titulo')}</h2>
+      <ol>{[1, 2, 3, 4, 5].map((i) => <li>{t(lang, `guia.${i}`)}</li>)}</ol>
+      <form method="dialog"><button class="boton oro">{t(lang, 'mapa.cerrar')}</button></form>
+    </dialog>
+  </div>
+</Base>
+<script>import '../../visor/visor';</script>

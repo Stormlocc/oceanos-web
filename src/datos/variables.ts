@@ -83,7 +83,7 @@ export const ALGORITMOS_CLOROFILA: Record<Sensor, string[]> = {
 
 export const NOMBRE_ALGORITMO: Record<string, string> = {
   chl_oc2: 'OC2', chl_oc2f: 'OC2', chl_oc3: 'OC3', chl_oc4: 'OC4', chl_ci: 'CI (Hu)', chl_re_gons: 'Gons',
-  TUR_Nechad2009: 'Nechad 2009', SPM_Nechad2010: 'Nechad 2010',
+  TUR_Nechad2009: 'Nechad 2009', SPM_Nechad2010: 'Nechad 2010', fai: 'FAI', ndci: 'NDCI', qaa_v6_Kd_490: 'QAA v6',
 };
 
 export function familiaDe(variable: string): Familia | null {
