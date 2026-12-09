@@ -5,6 +5,7 @@ from osgeo import gdal
 from oceanos import componer
 import sin_red
 from test_superimagen import SHAPE, ZONE, StorageCase, config_for, full
+from exportador.diario import daily_scenes
 from exportador.exportar import export
 
 setUpModule, tearDownModule = sin_red.setUpModule, sin_red.tearDownModule
@@ -32,6 +33,22 @@ class DailyTests(StorageCase):
         values = gdal.Open(str(self.out/layer['ruta'])).ReadAsArray()
         self.assertEqual(set(np.unique(values[np.isfinite(values)]).tolist()), {10.0, 20.0})
         self.assertFalse((self.out/'.trabajo').exists())
+
+    def test_utm_daily_array_cirrus_pixel_and_no_zeros(self):
+        trabajo = Path(self.temp.name)/'trabajo'
+        (zone, sensor, day, folder, escenas), = daily_scenes(self.cat, self.config, '2025-12', trabajo)
+        values = gdal.Open(str(folder/'chl_oc3.tif')).ReadAsArray()
+        self.assertEqual(values[0, 0], 20.0)       # cirros en 19QGV: gana 19QFV
+        self.assertFalse((values == 0).any())      # NaN donde no hay dato, nunca 0
+
+    def test_day_without_valid_pixel_has_no_layer_but_keeps_its_date(self):
+        self.product('19QGV', '2025-12-20', {'chl_oc3': full(5.0)}, 0.05)       # glint sobre discard_above en todo
+        componer.update(self.cat, self.config, [ZONE], today='2026-01-06')
+        manifest = export(self.cat, 'water2coast_v1', self.out, configs=[self.config])
+        self.assertEqual({l['periodo'] for l in manifest['capas'] if l['tipo'] == 'escena_diaria'}, {'2025-12-16'})
+        self.assertFalse((self.out/'2025-12'/ZONE/'S2'/'escena_diaria'/'2025-12-20').exists())
+        self.assertEqual(manifest['dias'][f'{ZONE}/S2'], ['2025-12-16', '2025-12-20'])
+        self.assertTrue(all(l['resumen'] for l in manifest['capas'] if l['tipo'] == 'escena_diaria'))
 
     def test_missing_rrs_files_are_not_read(self):
         for path in self.storage.rglob('Rrs_*.tif'): path.unlink()       # como la copia local

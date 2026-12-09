@@ -5,7 +5,8 @@ from pathlib import Path
 from oceanos.catalog import stamp
 from oceanos.escenas import SENSOR_TAG
 from oceanos.web import latest_month, scenes, selected, units, wgs84_bounds
-from .capas import COUNTS, DAILY_VARIABLES, VARIABLES, web_cog
+from oceanos.componer import last_day
+from .capas import COUNTS, DAILY_VARIABLES, VARIABLES, summary, web_cog
 from .diario import METODO, daily_scenes
 
 
@@ -26,39 +27,57 @@ def rows(catalog, aoi, month, method, sensors):
     return [(r, kind) for r, kind in both if not sensors or r['sensor'] in sensors]
 
 
+def layer_entry(catalog_row, kind, name, source, relative, month, staging, resumen):
+    """Escribe `source` como COG web en staging/relative y devuelve su entrada del manifiesto.
+
+    `catalog_row` aporta zona, sensor, periodo, método, n_escenas y escenas ya resueltos.
+    """
+    size = web_cog(source, staging/relative)
+    return {'zona': catalog_row['zona'], 'sensor': catalog_row['sensor'], 'tipo': kind, 'periodo': catalog_row['periodo'],
+            'metodo': catalog_row['metodo'], 'variable': name, 'unidades': units(source),
+            'ruta': f'{month}/{relative.as_posix()}', 'bytes': size, 'limites_wgs84': wgs84_bounds(staging/relative),
+            'n_escenas': catalog_row['n_escenas'], 'escenas': catalog_row['escenas'], 'resumen': resumen}
+
+
 def export_layer(catalog, row, kind, name, month, staging):
-    """Escribe una capa como COG web y devuelve su entrada del manifiesto."""
+    """Escribe una capa de un compuesto de OCEANOS como COG web y devuelve su entrada del manifiesto."""
     folder = catalog.storage/row['carpeta']
     parts = [row['zona'], row['sensor'], kind] + ([row['periodo']] if kind != 'mensual' else [])
     relative = Path(*parts)/(name+'.tif')
-    size = web_cog(folder/(name+'.tif'), staging/relative)
-    return {'zona': row['zona'], 'sensor': row['sensor'], 'tipo': kind, 'periodo': row['periodo'],
-            'metodo': row['metodo'], 'variable': name, 'unidades': units(folder/(name+'.tif')),
-            'ruta': f'{month}/{relative.as_posix()}', 'bytes': size, 'limites_wgs84': wgs84_bounds(staging/relative),
-            'n_escenas': row['n_escenas'], 'escenas': scenes(catalog, row['id']), 'resumen': None}
+    info = {'zona': row['zona'], 'sensor': row['sensor'], 'periodo': row['periodo'], 'metodo': row['metodo'],
+            'n_escenas': row['n_escenas'], 'escenas': scenes(catalog, row['id'])}
+    return layer_entry(info, kind, name, folder/(name+'.tif'), relative, month, staging, summary(folder/(name+'.tif')))
 
 
 def export_daily(catalog, config, month, staging, trabajo):
-    """Escenas diarias de un perfil como COG web, con su entrada del manifiesto."""
+    """Escenas diarias de un perfil como COG web, con su entrada del manifiesto.
+
+    El resumen sale del archivo UTM de trabajo; una capa sin ningún píxel válido no se publica.
+    """
     layers = []
     for zone, sensor, day, folder, escenas in daily_scenes(catalog, config, month, trabajo):
+        info = {'zona': zone, 'sensor': sensor, 'periodo': day, 'metodo': METODO, 'n_escenas': len(escenas),
+                'escenas': escenas}
         for source in sorted(folder.glob('*.tif')):
-            if not selected(source.stem, DAILY_VARIABLES):
-                continue
-            relative = Path(zone, sensor, 'escena_diaria', day, source.name)
-            size = web_cog(source, staging/relative)
-            layers.append({'zona': zone, 'sensor': sensor, 'tipo': 'escena_diaria', 'periodo': day, 'metodo': METODO,
-                           'variable': source.stem, 'unidades': units(source), 'ruta': f'{month}/{relative.as_posix()}',
-                           'bytes': size, 'limites_wgs84': wgs84_bounds(staging/relative), 'n_escenas': len(escenas),
-                           'escenas': escenas, 'resumen': None})
+            resumen = summary(source) if selected(source.stem, DAILY_VARIABLES) else None
+            if resumen:
+                relative = Path(zone, sensor, 'escena_diaria', day, source.name)
+                layers.append(layer_entry(info, 'escena_diaria', source.stem, source, relative, month, staging, resumen))
     return layers
+
+
+def days(catalog, aoi, month, layers):
+    """Fechas con productos OK en el mes de cada zona/sensor publicado."""
+    pairs = sorted({(l['zona'], l['sensor']) for l in layers})
+    return {f'{zone}/{sensor}': sorted({p['fecha'] for p in catalog.products(aoi, zone, sensor, month+'-01', last_day(month))})
+            for zone, sensor in pairs}
 
 
 def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(), sensors=None):
     """Escribe salida/<mes>/ y salida/ultimo.json; devuelve el manifiesto.
 
     Construye el mes en salida/<mes>.parcial y lo renombra al final; borra los meses anteriores.
-    `configs` (perfiles de OCEANOS) producen las escenas diarias; los resúmenes llegan en otra tarea.
+    `configs` (perfiles de OCEANOS) producen las escenas diarias.
     `sensors` limita a esos sensores. El trabajo intermedio en UTM va en salida/.trabajo y se borra al terminar.
     """
     month = month or latest_month(catalog, aoi)
@@ -83,7 +102,7 @@ def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(
     manifest = {'version': 2, 'mes': month, 'aoi': aoi, 'metodo': method, 'generado_utc': stamp(), 'crs': 'EPSG:3857',
                 'capas': layers, 'bytes': sum(layer['bytes'] for layer in layers),
                 'zonas_sensores': sorted({f"{l['zona']}/{l['sensor']}" for l in layers if l['tipo'] == 'mensual'}),
-                'dias': {}}
+                'dias': days(catalog, aoi, month, layers)}
     for old in salida.iterdir():
         if old.is_dir() and old != staging:
             shutil.rmtree(old)

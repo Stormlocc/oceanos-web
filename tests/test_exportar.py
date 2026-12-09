@@ -1,4 +1,5 @@
 """Exportador: COG web con valor exacto, compuesto mensual y sargazo con escena_origen."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +9,7 @@ from oceanos.catalog import Catalog
 from oceanos.escenas import write_cog
 from oceanos.native import scene_identity
 import sin_red
+from exportador.capas import COUNTS, discrete, summary
 from exportador.exportar import export
 
 setUpModule, tearDownModule = sin_red.setUpModule, sin_red.tearDownModule
@@ -56,7 +58,6 @@ class ExportarTests(unittest.TestCase):
         kinds = {(l['tipo'], l['variable']) for l in manifest['capas']}
         self.assertEqual(kinds, {('mensual', 'chl_oc3'), ('mensual', 'n_observaciones'),
                                  ('sargazo_diario', 'fai'), ('sargazo_diario', 'escena_origen')})
-        self.assertEqual((manifest['dias'], {l['resumen'] for l in manifest['capas']}), ({}, {None}))
         chl = next(l for l in manifest['capas'] if l['variable'] == 'chl_oc3')
         self.assertEqual(chl['ruta'], '2026-09/fajardo_culebra/S2/mensual/chl_oc3.tif')
         web = gdal.Open(str(self.out/chl['ruta']))
@@ -66,6 +67,45 @@ class ExportarTests(unittest.TestCase):
         self.assertTrue(np.isin(valid, self.values[np.isfinite(self.values)]).all())   # NEAREST: valor real de OCEANOS
         origin = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen'))).ReadAsArray()
         self.assertEqual(set(np.unique(origin[origin != 0]).tolist()), {7})
+
+    def test_layer_summaries_and_days(self):
+        manifest = export(self.cat, AOI, self.out)
+        chl = next(l for l in manifest['capas'] if l['variable'] == 'chl_oc3')
+        valid = self.values[np.isfinite(self.values)]
+        self.assertAlmostEqual(chl['resumen']['mediana'], float(np.median(valid)), 5)
+        self.assertAlmostEqual(chl['resumen']['p90'], float(np.percentile(valid, 90)), 5)
+        self.assertEqual(chl['resumen']['n_validos'], 500*600)
+        self.assertIsNone(next(l for l in manifest['capas'] if l['variable'] == 'n_observaciones')['resumen'])
+        self.assertEqual(manifest['dias'], {'fajardo_culebra/S2': ['2026-09-20']})
+        json.loads((self.out/'ultimo.json').read_text())
+
+    def test_all_nan_and_negative_summaries(self):
+        empty, negative = Path(self.temp.name)/'vacio.tif', Path(self.temp.name)/'neg.tif'
+        write_cog(empty, [np.full((600, 600), np.nan, np.float32)], GRID)
+        data = np.full((600, 600), np.nan, np.float32); data[0, :3] = [-0.02, -0.01, 0.03]
+        write_cog(negative, [data], GRID)
+        self.assertIsNone(summary(empty))
+        self.assertAlmostEqual(summary(negative)['mediana'], -0.01, 6)
+
+    def test_discrete_rule_and_overviews_do_not_invent_values(self):
+        folder = self.storage/'superimagen'/'sargazo'/'fajardo_culebra'/'S2'/'diario'/'2026-09-20'
+        self.assertTrue(discrete(folder/'escena_origen.tif'))
+        mensual = self.storage/'superimagen'/'calidad_agua'/'fajardo_culebra'/'S2'/'mensual'/'2026-09'/'media_ponderada'
+        self.assertTrue(discrete(mensual/'n_observaciones.tif'))
+        self.assertFalse(discrete(mensual/'chl_oc3.tif'))
+        self.assertTrue(set(COUNTS) <= {'n_observaciones', 'fecha_origen'})
+        int16 = Path(self.temp.name)/'x.tif'
+        write_cog(int16, [np.full((600, 600), 3, np.int16)], GRID, data_type=gdal.GDT_Int16, nodata=0)
+        self.assertTrue(discrete(int16))
+        counts = Path(self.temp.name)/'fecha_origen.tif'
+        write_cog(counts, [self.values], GRID)
+        self.assertTrue(discrete(counts))      # por nombre, aunque sea Float32
+        manifest = export(self.cat, AOI, self.out)
+        web = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen')))
+        band = web.GetRasterBand(1)
+        self.assertGreater(band.GetOverviewCount(), 0)
+        for index in range(band.GetOverviewCount()):
+            self.assertEqual(set(np.unique(band.GetOverview(index).ReadAsArray()).tolist()) - {0}, {7})
 
     def test_never_writes_into_storage_and_replaces_old_month(self):
         (self.out/'2026-08').mkdir(parents=True)
