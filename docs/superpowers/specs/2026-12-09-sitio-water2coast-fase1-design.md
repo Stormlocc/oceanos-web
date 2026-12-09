@@ -102,12 +102,12 @@ La primera dirección del brainstorming, "Arrecife" (páginas claras y visor osc
 
 ```text
 ~/projects/oceanos (Python)                 ~/projects/oceanos-web (este repo)
- oceanos web --mes AAAA-MM                    Astro (estático, ES/EN)
+ (solo lectura) ← exportador/ de este repo     Astro (estático, ES/EN)
    ├─ compuesto mensual (COG 3857)              ├─ src/pages/{es,en}/...    páginas
    ├─ escenas diarias enmascaradas (nuevo)      ├─ src/content/             Markdown: avances, publicaciones, equipo
    ├─ sargazo diario (FAI)                      ├─ src/visor/               MapLibre + geotiff.js
    └─ ultimo.json (+ resúmenes por zona)        │    └─ fuente-datos.ts      interfaz de lectura (A hoy, B mañana)
-        │  oceanos subir-web (nuevo)            └─ dist/ → s3://oceanos-web/sitio/ (o bucket propio)
+        │  python -m exportador subir          └─ dist/ → s3://oceanos-web/sitio/ (o bucket propio)
         ▼                                                   │
  s3://oceanos-web/datos/<AAAA-MM>/… + ultimo.json ──── CloudFront (OAC, CORS, Range) ──── navegador
  Contacto: mailto (formulario con SES cuando haya dominio)
@@ -119,16 +119,19 @@ La primera dirección del brainstorming, "Arrecife" (páginas claras y visor osc
 - **Color de los datos:** geotiff.js lee la tesela de la overview que corresponde al zoom. El color se aplica en el navegador con la escala de cada variable (un `canvas` por tesela en una fuente de MapLibre de tipo personalizada o de imagen por tesela). El valor exacto se lee del mismo COG a resolución completa.
 - **i18n:** rutas `/es/...` y `/en/...`. La raíz redirige según `navigator.language` y recuerda la elección en `localStorage`. Los textos de la interfaz van en diccionarios `es.json`/`en.json` y el contenido Markdown se duplica por idioma.
 
-### 6.2 Cambios en `oceanos web` (repo oceanos)
+### 6.2 Exportador de datos (en este repo; OCEANOS no se modifica)
+
+Por decisión del usuario, la fase 1 (`~/projects/oceanos`) no se toca. El paquete `exportador/` de este repo usa OCEANOS como librería de solo lectura, lee del storage (una copia local en `datos-locales/storage`) y escribe en `datos-locales/web`. Las mejoras para OCEANOS quedan en `docs/sugerencias-oceanos.md`.
+
 
 1. **Escenas diarias:**
    - Por zona, sensor y día, publicar las variables del visor con **la misma máscara que usan los compuestos**: bits 0–4 de `l2_flags`, descarte por glint con `discard_above` y máscara de tierra.
    - Si dos escenas del mismo día cubren la zona, se unen por píxel con el criterio de los compuestos (mejor peso de glint).
    - Formato: COG Web Mercator con overviews, como hoy.
 2. **Resúmenes en `ultimo.json`:** en cada capa continua, `resumen` con mediana, p10, p90, p99, máximo y n.º de píxeles válidos; y `dias` con las fechas con imagen por zona y sensor. El sitio decide qué es "día con sargazo" aplicando su umbral a los resúmenes del FAI diario, así el umbral se cambia sin volver a exportar. Alimentan la portada y las tarjetas sin que el navegador tenga que leer rásteres.
-3. **`oceanos subir-web`:** sube `storage/web/` al bucket `oceanos-web` bajo `datos/`, con `Cache-Control` y borrado del mes anterior. Reutiliza el cliente S3 de `oceanos subir`.
-4. **Remuestreo NEAREST** en el nivel completo de los COG continuos (`web_cog`) y `chl_oc2f` en `VARIABLES`.
-5. Pruebas sin red, como el resto de OCEANOS, y documentación en `docs/04_operacion.md`.
+3. **`python -m exportador subir`:** sube `datos-locales/web/` al bucket `oceanos-web` bajo `datos/`, con `Cache-Control` y borrado del mes anterior. Reutiliza `oceanos.subir.s3_client`.
+4. **Remuestreo NEAREST** en el nivel completo de los COG y `chl_oc2f` en las variables publicadas.
+5. Pruebas sin red, como las de OCEANOS, y documentación en `exportador/README.md`.
 
 **Tamaño estimado:** 4–5 GB al mes en el bucket web, casi todo de S2. Se confirma con el primer `oceanos web` real.
 
