@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T12:00:00Z",
+  "title": "Design System: Water2Coast",
+  "extensions": {
+    "colorMeta": {
+      "agua-50": { "role": "neutral", "displayName": "Espuma", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-100": { "role": "primary", "displayName": "Agua somera", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-200": { "role": "primary", "displayName": "Superficie", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-300": { "role": "primary", "displayName": "Termoclina", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-400": { "role": "primary", "displayName": "Agua preciosa", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-500": { "role": "primary", "displayName": "Turquesa media agua", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-600": { "role": "primary", "displayName": "Turquesa honda", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-700": { "role": "primary", "displayName": "Verde azulado profundo", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-800": { "role": "primary", "displayName": "Penumbra", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-900": { "role": "primary", "displayName": "Mesofótico", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "agua-950": { "role": "primary", "displayName": "Tinta de profundidad", "tonalRamp": ["#082E33", "#124B52", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "fondo": { "role": "neutral", "displayName": "Lecho", "tonalRamp": ["#020d0f", "#041A1D", "#072428", "#0a2c31", "#0b3238", "#0e3a40", "#124B52", "#135F66"] },
+      "panel": { "role": "neutral", "displayName": "Panel hundido", "tonalRamp": ["#020d0f", "#041A1D", "#072428", "#0a2c31", "#0b3238", "#0e3a40", "#124B52", "#135F66"] },
+      "panel-2": { "role": "neutral", "displayName": "Panel al pasar", "tonalRamp": ["#020d0f", "#041A1D", "#072428", "#0a2c31", "#0b3238", "#0e3a40", "#124B52", "#135F66"] },
+      "flotante": { "role": "neutral", "displayName": "Flotante", "tonalRamp": ["#020d0f", "#041A1D", "#072428", "#0a2c31", "#0b3238", "#0e3a40", "#124B52", "#135F66"] },
+      "hueco": { "role": "neutral", "displayName": "Hueco", "tonalRamp": ["#020d0f", "#041A1D", "#072428", "#0a2c31", "#0b3238", "#0e3a40", "#124B52", "#135F66"] },
+      "base-100": { "role": "secondary", "displayName": "Bruma", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9BBCC0", "#D3E2E4", "#EFF4F5"] },
+      "base-200": { "role": "secondary", "displayName": "Bruma media", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9BBCC0", "#D3E2E4", "#EFF4F5"] },
+      "base-300": { "role": "secondary", "displayName": "Gris marino claro", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9BBCC0", "#D3E2E4", "#EFF4F5"] },
+      "base-400": { "role": "secondary", "displayName": "Gris marino", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9BBCC0", "#D3E2E4", "#EFF4F5"] },
+      "base-500": { "role": "secondary", "displayName": "Base institucional", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9BBCC0", "#D3E2E4", "#EFF4F5"] },
+      "base-700": { "role": "secondary", "displayName": "Pizarra marina", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9BBCC0", "#D3E2E4", "#EFF4F5"] },
+      "tenue": { "role": "neutral", "displayName": "Tenue", "tonalRamp": ["#0A0F10", "#2D4548", "#3F6064", "#61949B", "#7EA9AE", "#9cc9c4", "#D3E2E4", "#EFF4F5"] },
+      "tinta-2": { "role": "neutral", "displayName": "Tinta secundaria", "tonalRamp": ["#082E33", "#1d4f55", "#127A80", "#139AA0", "#3CCFC4", "#72E4D8", "#D4F8F2", "#EFFCFA"] },
+      "oro": { "role": "tertiary", "displayName": "Lámpara dorada", "tonalRamp": ["#3d2c0f", "#5b4212", "#B8862F", "#E3B65A", "#F3D58A", "#f7e0a5", "#fbefd0", "#fdf8ea"] },
+      "oro-2": { "role": "tertiary", "displayName": "Oro vivo", "tonalRamp": ["#3d2c0f", "#5b4212", "#B8862F", "#E3B65A", "#F3D58A", "#f7e0a5", "#fbefd0", "#fdf8ea"] },
+      "oro-3": { "role": "tertiary", "displayName": "Oro hondo", "tonalRamp": ["#3d2c0f", "#5b4212", "#B8862F", "#E3B65A", "#F3D58A", "#f7e0a5", "#fbefd0", "#fdf8ea"] },
+      "oro-claro": { "role": "tertiary", "displayName": "Oro al pasar", "tonalRamp": ["#3d2c0f", "#5b4212", "#B8862F", "#E3B65A", "#F3D58A", "#f7e0a5", "#fbefd0", "#fdf8ea"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Solo el titular de la portada." },
+      "headline": { "displayName": "Headline", "purpose": "h1 de las páginas de lectura." },
+      "headline-seccion": { "displayName": "Headline de sección", "purpose": "h2 de las etapas de la portada (termoclina, arrecife)." },
+      "title": { "displayName": "Title", "purpose": "h2 de la prosa." },
+      "title-sm": { "displayName": "Title pequeño", "purpose": "h3, nombres de costa, preguntas de variable." },
+      "body": { "displayName": "Body", "purpose": "Prosa a 68ch máximo." },
+      "entrada": { "displayName": "Entrada", "purpose": "Entradilla bajo el h1, 46ch." },
+      "label": { "displayName": "Label", "purpose": "Controles, chips y encabezados de panel; sin mayúsculas forzadas." },
+      "cifra": { "displayName": "Cifra", "purpose": "Valores del mes en MONO 1 tabular." },
+      "cifra-sm": { "displayName": "Cifra pequeña", "purpose": "Ejes de profundidad, fechas, leyendas." }
+    },
+    "shadows": [
+      { "name": "resplandor-dorado", "value": "0 10px 28px -12px rgba(184,134,47,.8)", "purpose": "Solo bajo el botón dorado; hover 0 16px 34px -14px rgba(184,134,47,.85)." },
+      { "name": "panel-hundido", "value": "0 18px 40px -20px rgba(0,0,0,.8), inset 0 0 0 1px rgba(114,228,216,.16)", "purpose": "Panel, leyenda y línea de tiempo del visor." },
+      { "name": "flotante", "value": "0 24px 48px -18px rgba(0,0,0,.85), inset 0 0 0 1px rgba(114,228,216,.32)", "purpose": "Ventanas de valor, área y menús sobre el mapa." },
+      { "name": "halo-termoclina", "value": "0 0 34px 6px rgba(114,228,216,.65)", "purpose": "Banda de termoclina y mango de la cortina." },
+      { "name": "lampara-activa", "value": "0 0 0 7px rgba(243,213,138,.28), 0 0 60px 20px rgba(243,213,138,.5)", "purpose": "La costa elegida en la portada." },
+      { "name": "vineta-mapa", "value": "inset 0 0 120px 30px rgba(4,26,29,.75)", "purpose": "Oscurece los bordes del mapa hacia el fondo." }
+    ],
+    "motion": [
+      { "name": "sal", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Salida exponencial para todo cambio de estado (botones, subrayados, hoja móvil, lámparas)." },
+      { "name": "estado", "value": "0.25s–0.45s", "purpose": "Duración de hover, foco y selección." },
+      { "name": "descenso", "value": "2.4s var(--sal)", "purpose": "Las lámparas bajan a su profundidad." },
+      { "name": "deriva", "value": "16s–52s ease-in-out infinite alternate", "purpose": "Ambiente: rayos de sol, focos del visor, termoclina, oleaje. Se apaga con prefers-reduced-motion." },
+      { "name": "menu-circulo", "value": "clip-path circle 0.7s–0.8s var(--sal)", "purpose": "Apertura del menú móvil desde el botón." }
+    ],
+    "breakpoints": [
+      { "name": "avances", "value": "720px" },
+      { "name": "visor", "value": "820px" },
+      { "name": "portada", "value": "860px" },
+      { "name": "lectura", "value": "960px" },
+      { "name": "navegacion", "value": "1060px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón dorado",
+      "kind": "button",
+      "refersTo": "boton-oro",
+      "description": "La única acción principal de una vista.",
+      "html": "<a class=\"ds-boton ds-boton-oro\" href=\"#\">Bajar a Fajardo en el mapa</a>",
+      "css": ".ds-boton { display: inline-flex; align-items: center; gap: .6em; border: 0; cursor: pointer; text-decoration: none; font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif); font-weight: 750; border-radius: 999px; padding: .8em 1.4em; line-height: 1.15; transition: transform .35s cubic-bezier(.16,1,.3,1), background-color .25s, box-shadow .35s cubic-bezier(.16,1,.3,1) } .ds-boton-oro { background: #F3D58A; color: #082E33; box-shadow: 0 10px 28px -12px rgba(184,134,47,.8) } .ds-boton-oro:hover { background: #f7e0a5; transform: translateY(-2px); box-shadow: 0 16px 34px -14px rgba(184,134,47,.85) } .ds-boton:active { transform: translateY(0) scale(.98) } .ds-boton:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 3px }"
+    },
+    {
+      "name": "Botón de línea",
+      "kind": "button",
+      "refersTo": "boton-linea",
+      "description": "Acción secundaria: píldora de contorno con filo interior.",
+      "html": "<a class=\"ds-boton-linea\" href=\"#\">Conocer el proyecto</a>",
+      "css": ".ds-boton-linea { display: inline-flex; align-items: center; gap: .6em; text-decoration: none; font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif); font-weight: 750; border-radius: 999px; padding: .8em 1.4em; line-height: 1.15; background: transparent; color: #082E33; box-shadow: inset 0 0 0 1.5px currentColor; transition: transform .35s cubic-bezier(.16,1,.3,1), background-color .25s } .ds-boton-linea:hover { background: rgba(8,46,51,.06); transform: translateY(-2px) } .ds-boton-linea:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 3px }"
+    },
+    {
+      "name": "Navegación",
+      "kind": "nav",
+      "refersTo": "navegacion",
+      "description": "Enlaces del encabezado con subrayado que crece; la página actual en oro.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-mapa\" aria-current=\"page\">Mapa</a><a href=\"#\">Proyecto</a><a href=\"#\">Datos y métodos</a><a href=\"#\" class=\"ds-idioma\">EN</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 24px; align-items: center; font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif); font-weight: 560; font-size: 1rem; color: #082E33 } .ds-nav a { color: inherit; text-decoration: none; padding: 6px 2px; position: relative } .ds-nav a:not(.ds-idioma)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.16,1,.3,1) } .ds-nav a:hover::after, .ds-nav a[aria-current='page']::after { transform: scaleX(1) } .ds-nav a[aria-current='page']::after { background: #E3B65A } .ds-nav-mapa { font-weight: 760 } .ds-idioma { display: inline-grid; place-items: center; min-width: 46px; height: 34px; padding: 0 10px !important; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; font-weight: 700; font-size: .92rem; font-variation-settings: 'MONO' 1, 'CASL' 0 } .ds-idioma:hover { background: rgba(8,46,51,.08) } .ds-nav a:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 3px; border-radius: 6px }"
+    },
+    {
+      "name": "Píldoras de zona",
+      "kind": "chip",
+      "refersTo": "zona-pildora",
+      "description": "Elección de costa en el visor; la elegida se rellena de termoclina.",
+      "html": "<div class=\"ds-zonas\"><button class=\"ds-zona\" aria-pressed=\"false\">Mayagüez–Cabo Rojo</button><button class=\"ds-zona\" aria-pressed=\"true\">Fajardo–Culebra</button></div>",
+      "css": ".ds-zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #0a2c31; padding: 12px; border-radius: 20px } .ds-zona { font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif); border: 0; border-radius: 999px; padding: 6px 11px; font-size: .86rem; line-height: 1.2; background: transparent; color: #D4F8F2; box-shadow: inset 0 0 0 1px rgba(166,242,230,.3); cursor: pointer } .ds-zona:hover { box-shadow: inset 0 0 0 1px #72E4D8 } .ds-zona[aria-pressed='true'] { color: #082E33; background: #72E4D8; box-shadow: none } .ds-zona:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 3px }"
+    },
+    {
+      "name": "Selector de sensor",
+      "kind": "custom",
+      "refersTo": "segmento-activo",
+      "description": "Control segmentado en riel hundido con resolución en MONO.",
+      "html": "<div class=\"ds-sensores\"><button aria-checked=\"true\">Sentinel-2<span>10 m</span></button><button aria-checked=\"false\">Landsat<span>30 m</span></button><button aria-checked=\"false\">OLCI<span>300 m</span></button></div>",
+      "css": ".ds-sensores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #072428; border-radius: 14px; padding: 4px; width: 268px; font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif) } .ds-sensores button { display: grid; gap: 1px; justify-items: center; padding: 8px 4px; border: 0; border-radius: 11px; background: transparent; color: #D4F8F2; cursor: pointer; font-size: .86rem; font-family: inherit; font-weight: 650 } .ds-sensores span { font-size: .8rem; color: #9cc9c4; font-variation-settings: 'MONO' 1, 'CASL' 0 } .ds-sensores button:hover { background: rgba(114,228,216,.07) } .ds-sensores button[aria-checked='true'] { background: #3CCFC4; color: #082E33 } .ds-sensores button[aria-checked='true'] span { color: #124B52 } .ds-sensores button:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 2px }"
+    },
+    {
+      "name": "Ventana de valor",
+      "kind": "card",
+      "refersTo": "flotante",
+      "description": "Valor por píxel: cifra MONO, unidad, etiqueta en palabras y origen.",
+      "html": "<div class=\"ds-flotante\"><div class=\"ds-f-cab\">Fajardo · Sentinel-2 · sep 2026</div><div class=\"ds-f-valor\">1,87<small>FNU</small></div><span class=\"ds-chip\">Clara</span><ul class=\"ds-f-lista\"><li><span>Observaciones</span><span>7</span></li><li><span>Landsat 8/9</span><span>2,04 FNU</span></li></ul></div>",
+      "css": ".ds-flotante { background: #0b3238; color: #D4F8F2; border-radius: 18px; padding: 14px 16px; width: 300px; box-shadow: 0 24px 48px -18px rgba(0,0,0,.85), inset 0 0 0 1px rgba(114,228,216,.32); font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif) } .ds-f-cab { font-size: .82rem; color: #9cc9c4 } .ds-f-valor { font-size: 2rem; font-weight: 650; color: #EFFCFA; line-height: 1.1; margin-top: 6px; font-variation-settings: 'MONO' 1, 'CASL' 0; font-variant-numeric: tabular-nums } .ds-f-valor small { font-size: .9rem; color: #A6F2E6; margin-left: 6px } .ds-chip { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: #A6F2E6; color: #082E33; font-size: .82rem; font-weight: 700 } .ds-f-lista { list-style: none; padding: 8px 0 0; margin: 10px 0 0; border-top: 1px dashed rgba(114,228,216,.16); font-size: .84rem; display: grid; gap: 4px } .ds-f-lista li { display: flex; justify-content: space-between } .ds-f-lista li span:last-child { color: #EFFCFA; font-variation-settings: 'MONO' 1, 'CASL' 0 }"
+    },
+    {
+      "name": "Herramienta del visor",
+      "kind": "button",
+      "refersTo": "herramienta",
+      "description": "Botón cuadrado redondeado de 44 px con ícono propio.",
+      "html": "<button class=\"ds-herr\" aria-pressed=\"false\" aria-label=\"Buscar\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path class=\"acc\" d=\"M7.6 9.2a3.4 3.4 0 0 1 2.9-1.9\"/><path d=\"M15.5 15.5L20 20\"/></svg></button>",
+      "css": ".ds-herr { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; border: 0; background: #0a2c31; color: #D3E2E4; box-shadow: inset 0 0 0 1px rgba(63,96,100,.9), 0 10px 24px -14px rgba(0,0,0,.8); cursor: pointer; transition: background-color .2s, box-shadow .2s, transform .3s cubic-bezier(.16,1,.3,1) } .ds-herr svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round } .ds-herr .acc { stroke: #72E4D8 } .ds-herr:hover { background: #0e3a40; transform: translateX(-2px) } .ds-herr[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px #3CCFC4; background: rgba(60,207,196,.14); color: #A6F2E6 } .ds-herr:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 3px }"
+    },
+    {
+      "name": "Campo del visor",
+      "kind": "input",
+      "refersTo": "campo",
+      "description": "Selección o número en el panel de opciones avanzadas.",
+      "html": "<label class=\"ds-campo\">Mínimo<input type=\"number\" value=\"0.5\"></label>",
+      "css": ".ds-campo { display: grid; gap: 4px; font-size: .86rem; color: #9cc9c4; font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif); background: #0a2c31; padding: 12px; border-radius: 14px; width: 200px } .ds-campo input { font: inherit; color: #EFFCFA; background: #072428; border: 1px solid rgba(114,228,216,.16); border-radius: 10px; padding: 7px 9px; font-variation-settings: 'MONO' 1, 'CASL' 0 } .ds-campo input:focus-visible { outline: 2.5px solid #E3B65A; outline-offset: 3px }"
+    },
+    {
+      "name": "Lámpara de costa",
+      "kind": "custom",
+      "refersTo": "lampara",
+      "description": "Firma de la portada: foco colgado a la profundidad de la luz; la elegida se enciende en oro.",
+      "html": "<div class=\"ds-agua\"><button class=\"ds-lampara\" aria-pressed=\"false\"><span class=\"ds-foco\"></span><b>Ponce–Guayanilla</b><em>la luz llega a 4,5 m</em></button><button class=\"ds-lampara\" aria-pressed=\"true\"><span class=\"ds-foco\"></span><b>Fajardo–Culebra</b><em>la luz llega a 9,5 m</em></button></div>",
+      "css": ".ds-agua { display: flex; gap: 40px; padding: 28px; background: linear-gradient(180deg, #3CCFC4, #127A80); border-radius: 22px; font-family: var(--fuente, 'Recursive Variable', 'Recursive', sans-serif) } .ds-lampara { all: unset; position: relative; display: grid; gap: 2px; padding: 0 10px 6px 34px; cursor: pointer; border-radius: 14px; color: #EFFCFA } .ds-foco { position: absolute; left: 0; top: 4px; width: 21px; height: 21px; border-radius: 50%; background: #EFFCFA; box-shadow: 0 0 0 6px rgba(239,252,250,.2), 0 0 42px 12px rgba(166,242,230,.5); transition: background-color .5s, box-shadow .6s cubic-bezier(.16,1,.3,1), transform .5s cubic-bezier(.16,1,.3,1) } .ds-lampara b { font-size: 1.2rem; font-weight: 720; letter-spacing: -.01em } .ds-lampara em { font-style: normal; font-size: .95rem; opacity: .9; font-variation-settings: 'MONO' 1, 'CASL' 0 } .ds-lampara:hover .ds-foco { transform: scale(1.15) } .ds-lampara[aria-pressed='true'] .ds-foco { background: #F3D58A; box-shadow: 0 0 0 7px rgba(243,213,138,.28), 0 0 60px 20px rgba(243,213,138,.5) } .ds-lampara[aria-pressed='true'] b { text-decoration: underline; text-decoration-color: #F3D58A; text-decoration-thickness: 2px; text-underline-offset: .2em } .ds-lampara:focus-visible { outline: 2.5px solid #F3D58A; outline-offset: 4px }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La columna de agua",
+    "overview": "El sitio entero es una inmersión. La profundidad no es decoración: es la estructura. Las páginas de lectura viven cerca de la superficie, en el turquesa claro y luminoso; la portada se recorre bajando por un degradado continuo (superficie, termoclina, arrecife, fondo); el visor vive en lo hondo, sobre agua casi negra. Saber dónde está uno en la columna dice qué tipo de página es: leer arriba, consultar abajo.\n\nLa materia del mundo es física y marina: degradados de profundidad, una termoclina que brilla como banda turquesa, nieve marina que cae, siluetas de arrecife que cierran las secciones, líneas de profundidad discontinuas finas y una luz dorada que marca lo elegido. Una sola familia tipográfica, Recursive, hace dos voces: sans con un toque casual para hablar, MONO tabular para medir, como un computador de buceo.\n\nLa densidad es amable en la lectura y precisa en el visor. El público general entiende de un vistazo; el científico encuentra la cifra exacta, su unidad, su sensor y su fecha sin buscar.",
+    "keyCharacteristics": [
+      "Profundidad como mapa del sitio: claro = lectura, hondo = datos.",
+      "Recursive única; MONO 1 para toda cifra, CASL ~0,3 en titulares.",
+      "Dorado escaso: sargazo, selección, foco y la única acción principal.",
+      "Líneas discontinuas finas en lugar de reglas sólidas.",
+      "Píldoras para acciones y elecciones; rectángulos muy redondeados para paneles y fotos.",
+      "Íconos propios de trazo 1,6 px con un solo detalle de ola o vesícula."
+    ],
+    "rules": [
+      { "name": "The Depth Rule", "body": "El color de fondo dice la profundidad. Las páginas de lectura usan la superficie (degradado `agua-200` → `agua-100` → `agua-50`) con tinta `agua-950`; el visor y el pie usan `fondo` con texto `agua-100`. Solo la portada cruza de uno a otro, y lo hace bajando, nunca subiendo.", "section": "colors" },
+      { "name": "The Gold-Is-Light Rule", "body": "El dorado es la única luz cálida del mar: sargazo, lo elegido, el foco y una sola acción principal por vista. Nunca rellena superficies ni decora.", "section": "colors" },
+      { "name": "The Dive Computer Rule", "body": "Todo número que mide algo va en MONO 1 con `tabular-nums` y tracking 0. Las palabras nunca van en MONO, salvo citas técnicas en la página de métodos.", "section": "typography" },
+      { "name": "The One Family Rule", "body": "Recursive es la única familia. La jerarquía se hace con peso, tamaño y los ejes MONO/CASL, nunca con una segunda fuente.", "section": "typography" },
+      { "name": "The Dashed Depth Line Rule", "body": "Los separadores de listas, tablas, cabeceras y secciones son líneas discontinuas de 1 px con tinta al 20–32 % (`rgba(8,46,51,.3)` en la superficie, `rgba(239,252,250,.22–.32)` en lo hondo). Son las marcas de profundidad del mundo.", "section": "layout" },
+      { "name": "The Inset Hairline Rule", "body": "Los bordes de paneles, píldoras de contorno y controles se dibujan como `inset 0 0 0 1px` (1,5 px para lo elegido), nunca como `border` gris. El filo es turquesa en lo hondo y `currentColor` en la superficie.", "section": "elevation" },
+      { "name": "The Warm-Glow-Only Rule", "body": "Sobre la superficie no hay sombras grises neutras; si algo se eleva, la sombra toma el color de su luz.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** poner las páginas de lectura en la superficie (`agua-50` con degradado claro) y lo que consulta datos en lo hondo (`fondo`).",
+      "**Do** escribir toda cifra con MONO 1, `tabular-nums` y su unidad, sensor y fecha cerca.",
+      "**Do** usar píldoras para acciones y elecciones, y rectángulos de 14–22 px para contenedores y fotos.",
+      "**Do** separar con líneas discontinuas de 1 px al 20–32 % de opacidad.",
+      "**Do** dibujar filos como `inset 0 0 0 1px` y lo elegido con 1,5 px.",
+      "**Do** usar la curva `--sal` (`cubic-bezier(.16, 1, .3, 1)`) para movimiento de estado, y derivas lentas (16–52 s) para el ambiente; apagar todo con `prefers-reduced-motion`.",
+      "**Do** dar a cada ícono nuevo el trazo 1,6 px y un único detalle de ola o vesícula."
+    ],
+    "donts": [
+      "**Don't** usar dorado para rellenar superficies ni para decorar; queda para sargazo, lo elegido, el foco y la acción principal.",
+      "**Don't** agregar una segunda familia tipográfica ni usar MONO para texto corrido.",
+      "**Don't** poner vidrio, `backdrop-filter` ni paneles translúcidos en el visor: los paneles son sólidos.",
+      "**Don't** poner sombras grises neutras sobre la superficie ni sombras duras desplazadas.",
+      "**Don't** convertir las secciones de la superficie en rejillas de tarjetas.",
+      "**Don't** poner antetítulos en mayúsculas con tracking abierto sobre los titulares.",
+      "**Don't** usar bibliotecas de íconos ni íconos de glifo; solo el sprite propio.",
+      "**Don't** mostrar logotipos de la NASA ni de las instituciones socias; se nombran solo en texto."
+    ]
+  }
+}
