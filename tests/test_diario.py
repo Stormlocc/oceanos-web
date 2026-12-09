@@ -4,8 +4,10 @@ from pathlib import Path
 import numpy as np
 from osgeo import gdal
 from oceanos import componer
+from oceanos.catalog import Catalog
 import sin_red
 from test_superimagen import SHAPE, ZONE, StorageCase, config_for, full
+from exportador.catalogo import abrir_catalogo
 from exportador.diario import daily_scenes
 from exportador.exportar import export
 
@@ -44,6 +46,21 @@ class DailyTests(StorageCase):
         manifest = export(self.cat, 'water2coast_v1', self.out, configs=[self.config])
         chl = {l['tipo']: l['unidades'] for l in manifest['capas'] if l['variable'] == 'chl_oc3'}
         self.assertEqual(chl, {'escena_diaria': 'mg m-3', 'mensual': 'mg m-3'})
+
+    def test_export_through_read_only_catalog_leaves_storage_identical(self):
+        def snapshot():
+            return sorted((str(p.relative_to(self.storage)), p.stat().st_size, p.stat().st_mtime_ns)
+                          for p in self.storage.rglob('*'))
+        self.cat.db.close()
+        before = snapshot()
+        catalog = abrir_catalogo(self.storage)
+        try:
+            manifest = export(catalog, 'water2coast_v1', self.out/'ro', configs=[self.config])
+        finally:
+            catalog.db.close()
+        self.assertTrue(manifest['capas'])
+        self.assertEqual(snapshot(), before)       # incluye catalog/: ni WAL, ni -shm, ni migración
+        self.cat = Catalog(self.storage)           # para el tearDown
 
     def test_utm_daily_array_cirrus_pixel_and_no_zeros(self):
         trabajo = Path(self.temp.name)/'trabajo'

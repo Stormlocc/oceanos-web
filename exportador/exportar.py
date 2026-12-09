@@ -133,11 +133,11 @@ def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(
     `configs` (perfiles de OCEANOS) producen las escenas diarias.
     `sensors` limita a esos sensores. El trabajo intermedio en UTM va en salida/.trabajo y se borra al terminar.
     """
+    salida = Path(salida)
+    check_output(salida, catalog.storage)
     month = month or latest_month(catalog, aoi)
     if not month:
         raise ValueError('No hay compuestos mensuales: corra oceanos run o oceanos componer primero')
-    salida = Path(salida)
-    check_output(salida, catalog.storage)
     staging = salida/(month+'.parcial')
     shutil.rmtree(staging, ignore_errors=True)
     layers = []

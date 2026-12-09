@@ -3,8 +3,8 @@ import argparse
 import os
 import sys
 from pathlib import Path
-from oceanos.catalog import Catalog
 from oceanos.config import PROFILE, profile
+from .catalogo import abrir_catalogo
 from .exportar import export
 from .subir import upload_web
 
@@ -37,9 +37,8 @@ def parser():
 def exportar(args):
     sensors = args.sensor or list(FAMILIES)
     configs = [profile(PROFILE, FAMILIES[s]) for s in sensors]
-    catalog = Catalog(args.storage)
+    catalog = abrir_catalogo(args.storage)
     try:
-        args.salida.mkdir(parents=True, exist_ok=True)
         manifest = export(catalog, configs[0]['aoi']['id'], args.salida, args.mes, configs=configs, sensors=sensors)
     finally:
         catalog.db.close()
@@ -54,12 +53,26 @@ def subir(args):
           f"{result['omitidos']} sin cambios, {result['borrados']} borrados")
 
 
+def aws_error(error):
+    """Verdadero si es un error de boto3/botocore (se importa aquí para no exigirlo en `exportar`)."""
+    try:
+        from botocore.exceptions import BotoCoreError, ClientError
+    except ImportError:
+        return False
+    return isinstance(error, (BotoCoreError, ClientError))
+
+
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
         {'exportar': exportar, 'subir': subir}[args.command](args)
-    except ValueError as error:
+    except (ValueError, RuntimeError) as error:
         print(error, file=sys.stderr)
+        return 1
+    except Exception as error:
+        if not aws_error(error):
+            raise
+        print(f'Error de AWS: {error}', file=sys.stderr)
         return 1
     return 0
 
