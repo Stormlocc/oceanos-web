@@ -1,0 +1,89 @@
+"""Exportador: COG web con valor exacto, compuesto mensual y sargazo con escena_origen."""
+import tempfile
+import unittest
+from pathlib import Path
+import numpy as np
+from osgeo import gdal
+from oceanos.catalog import Catalog
+from oceanos.escenas import write_cog
+from oceanos.native import scene_identity
+import sin_red
+from exportador.exportar import export
+
+setUpModule, tearDownModule = sin_red.setUpModule, sin_red.tearDownModule
+
+AOI = 'water2coast_v1'
+GRID = {'epsg': 32620, 'resolution_m': 10, 'xrange_m': [210000, 216000], 'yrange_m': [2030000, 2024000],
+        'shape_yx': [600, 600], 'geotransform': [210000, 10, 0, 2030000, 0, -10]}
+SCENE = 'S2A_MSIL1C_20260920T150731_N0512_R082_T20QKF_20260920T214630.SAFE'
+
+
+class ExportarTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.cat = Catalog(Path(self.temp.name)/'storage')
+        self.storage = self.cat.storage
+        self.out = Path(self.temp.name)/'web'
+        self.cat.upsert_scene({'provider': 'CDSE', 'product': SCENE, 'format': 'SAFE', 'identity': scene_identity(SCENE)})
+        product = self.cat.record_product(SCENE, 'fajardo_culebra', AOI, estado='OK', sensor='S2', fecha='2026-09-20')
+        self.values = np.random.default_rng(1).random((600, 600)).astype(np.float32)
+        self.values[:100] = np.nan
+        for kind, period, method, names in (('mensual', '2026-09', 'media_ponderada', ['chl_oc3', 'Rrs_443', 'peso_total']),
+                                            ('mensual', '2026-08', 'media_ponderada', ['chl_oc3']),
+                                            ('mensual', '2026-09', 'mejor_pixel', ['chl_oc3']),
+                                            ('sargazo_diario', '2026-09-20', 'maximo_fai', ['fai', 'ndvi'])):
+            folder = (Path('superimagen')/'calidad_agua'/'fajardo_culebra'/'S2'/kind/period/method if kind == 'mensual'
+                      else Path('superimagen')/'sargazo'/'fajardo_culebra'/'S2'/'diario'/period)
+            for name in names:
+                (self.storage/folder).mkdir(parents=True, exist_ok=True)
+                write_cog(self.storage/folder/(name+'.tif'), [self.values], GRID, metadata={'unidades': 'mg m-3'})
+            if kind == 'mensual':
+                write_cog(self.storage/folder/'n_observaciones.tif', [np.full((600, 600), 3, np.int16)], GRID,
+                          data_type=gdal.GDT_Int16, nodata=0)
+            else:
+                write_cog(self.storage/folder/'escena_origen.tif', [np.full((600, 600), 7, np.int32)], GRID,
+                          data_type=gdal.GDT_Int32, nodata=0)
+            self.cat.record_composite(kind, method, AOI, 'fajardo_culebra', 'S2', period, str(folder), 'firma', 1,
+                                      [product], {})
+
+    def tearDown(self):
+        self.cat.db.close()
+        self.temp.cleanup()
+
+    def test_month_in_web_mercator_with_exact_values(self):
+        manifest = export(self.cat, AOI, self.out)
+        self.assertEqual((manifest['mes'], manifest['version']), ('2026-09', 2))
+        kinds = {(l['tipo'], l['variable']) for l in manifest['capas']}
+        self.assertEqual(kinds, {('mensual', 'chl_oc3'), ('mensual', 'n_observaciones'),
+                                 ('sargazo_diario', 'fai'), ('sargazo_diario', 'escena_origen')})
+        self.assertEqual((manifest['dias'], {l['resumen'] for l in manifest['capas']}), ({}, {None}))
+        chl = next(l for l in manifest['capas'] if l['variable'] == 'chl_oc3')
+        self.assertEqual(chl['ruta'], '2026-09/fajardo_culebra/S2/mensual/chl_oc3.tif')
+        web = gdal.Open(str(self.out/chl['ruta']))
+        self.assertEqual(web.GetMetadata('IMAGE_STRUCTURE')['LAYOUT'], 'COG')
+        self.assertGreater(web.GetRasterBand(1).GetOverviewCount(), 0)
+        values = web.ReadAsArray(); valid = values[np.isfinite(values)]
+        self.assertTrue(np.isin(valid, self.values[np.isfinite(self.values)]).all())   # NEAREST: valor real de OCEANOS
+        origin = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen'))).ReadAsArray()
+        self.assertEqual(set(np.unique(origin[origin != 0]).tolist()), {7})
+
+    def test_never_writes_into_storage_and_replaces_old_month(self):
+        (self.out/'2026-08').mkdir(parents=True)
+        before = sorted(p for p in Path(self.storage).rglob('*'))
+        export(self.cat, AOI, self.out)
+        self.assertEqual(sorted(p for p in Path(self.storage).rglob('*') if 'catalog' not in p.parts),
+                         [p for p in before if 'catalog' not in p.parts])
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'ultimo.json'])
+
+    def test_no_month_or_layers_raise(self):
+        with self.assertRaises(ValueError):
+            export(self.cat, AOI, self.out, month='2020-01')
+
+    def test_landsat_oc2_is_published(self):
+        from oceanos.web import selected
+        from exportador.capas import VARIABLES
+        self.assertTrue(selected('chl_oc2f', VARIABLES))
+
+
+if __name__ == '__main__':
+    unittest.main()
