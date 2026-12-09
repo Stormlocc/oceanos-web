@@ -1,6 +1,6 @@
 # ¿Conviene publicar los datos por día? (septiembre 2026)
 
-**Recomendación: sí, por día para los tres sensores, sin publicar los días vacíos.** El que más aporta es OLCI: da unos 15–18 días útiles al mes por zona, frente a 1–5 de S2 y Landsat. Esa es justamente la razón por la que el usuario pidió la opción "Por día".
+**Recomendación: sí, por día para los tres sensores, sin publicar los días vacíos.** Con la misma máscara de los compuestos, la corrida real de septiembre deja 4–7 días publicados de OLCI, 4–9 de S2 y 1–4 de Landsat por zona. Juntos dan una imagen cada 2–3 días en cada costa, y en total pesan unos 2,2 GB. La primera medida, antes de la máscara de glint, daba 15–18 días de OLCI; ver "Después de la máscara" al final.
 
 **Medida:** copia local del mes 2026-09. Para cada zona, sensor y día se contaron los píxeles de turbidez con dato y se compararon con los del compuesto mensual. La medida es aproximada: cuenta la escena antes de la máscara de glint del compuesto, por eso algunos días de OLCI pasan del 100 %.
 
@@ -22,10 +22,28 @@
 **Lo que implica:**
 - **Costo bajo.** Las variables de agua de las escenas del mes ocupan 1,4 GB en S2, 83 MB en Landsat y 7 MB en OLCI. En el bucket web, con DEFLATE y overviews, la estimación es de 2–3 GB al mes en total, que cuestan céntimos.
 - **Muchos días casi vacíos por nubes.** Un día al 0–3 % no se publica (decisión del exportador: una capa diaria sin ningún píxel válido se descarta), pero sigue apareciendo en `dias`. Así la línea de tiempo puede mostrarlo como "nublado" en vez de esconderlo.
-- **En el visor:**
-  - las barras de los días se dibujan con su cobertura, de modo que un día al 20 % se ve más bajo que uno al 90 %;
-  - el botón ▶ recorre solo los días útiles;
-  - OLCI queda como opción por defecto en "Por día", y S2 en "Mes completo".
+- **En el visor:** ver "Después de la máscara" al final.
 - **OLCI no tiene Kd490 en OCEANOS.** Para "Por día" la portada sigue usando el compuesto mensual de S2 o Landsat, como se definió.
 
 Las cifras definitivas de tamaño salen de la corrida real del exportador (tarea 5 del plan 1) y van en `docs/datos-reales.md`.
+
+## Después de la máscara (corrida real del exportador, septiembre 2026)
+
+| Zona | OLCI | S2 | Landsat |
+|---|---|---|---|
+| Fajardo–Culebra | 7 de 19 | 9 de 9 | 3 de 4 |
+| La Parguera–Guánica | 6 de 21 | 4 de 4 | 1 de 3 |
+| Mayagüez–Cabo Rojo | 4 de 18 | 5 de 5 | 4 de 4 |
+| Ponce–Guayanilla | 5 de 18 | 4 de 4 | 1 de 3 |
+
+_Días con al menos un píxel válido / días con escena._
+
+**Por qué OLCI pierde dos tercios de los días:**
+- OCEANOS descarta los píxeles de OLCI con ángulo de glint menor que `minimum_glint_angle_deg: 20`. En septiembre, con el sol alto sobre Puerto Rico, muchas pasadas caen dentro de ese cono.
+- No es un error del exportador: el compuesto mensual de OLCI tiene la misma restricción, con 3–6 observaciones por píxel como máximo y 1–4 de mediana.
+- Si el equipo quiere más días de OLCI, ese umbral es el parámetro a revisar en OCEANOS. Queda en `docs/sugerencias-oceanos.md` como observación, no como cambio.
+
+**Lo que implica para el visor:**
+- "Por día" muestra todos los sensores juntos en la línea de tiempo. El color de cada barra indica el sensor y el alto, la cobertura.
+- El valor por defecto es "Mes completo".
+- Los días con escena pero sin agua válida aparecen como "nublado o con brillo".

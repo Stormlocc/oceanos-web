@@ -10,7 +10,7 @@ from oceanos.catalog import Catalog
 from oceanos.escenas import write_cog
 from oceanos.native import scene_identity
 import sin_red
-from exportador.capas import COUNTS, discrete, summary
+from exportador.capas import discrete, summary
 from exportador.exportar import export
 
 setUpModule, tearDownModule = sin_red.setUpModule, sin_red.tearDownModule
@@ -31,6 +31,7 @@ class ExportarTests(unittest.TestCase):
         scene_dir = Path('superimagen')/'escenas'/'fajardo_culebra'/'S2'/'2026-09-20_T20QKF'
         self.values = np.random.default_rng(1).random((600, 600)).astype(np.float32)
         self.values[:100] = np.nan
+        self.checkerboard = np.where((np.indices((600, 600)).sum(axis=0) % 2) == 0, 7, 9).astype(np.int32)   # AVERAGE daría 8
         (self.storage/scene_dir).mkdir(parents=True)
         for name, unit in (('chl_oc3', 'mg m-3'), ('fai', 'adim')):    # solo las escenas llevan `unidades`
             write_cog(self.storage/scene_dir/(name+'.tif'), [self.values], GRID, metadata={'unidades': unit})
@@ -49,7 +50,7 @@ class ExportarTests(unittest.TestCase):
                 write_cog(self.storage/folder/'n_observaciones.tif', [np.full((600, 600), 3, np.int16)], GRID,
                           data_type=gdal.GDT_Int16, nodata=0)
             else:
-                write_cog(self.storage/folder/'escena_origen.tif', [np.full((600, 600), 7, np.int32)], GRID,
+                write_cog(self.storage/folder/'escena_origen.tif', [self.checkerboard], GRID,
                           data_type=gdal.GDT_Int32, nodata=0)
             self.cat.record_composite(kind, method, AOI, 'fajardo_culebra', 'S2', period, str(folder), 'firma', 1,
                                       [product], {})
@@ -72,7 +73,7 @@ class ExportarTests(unittest.TestCase):
         values = web.ReadAsArray(); valid = values[np.isfinite(values)]
         self.assertTrue(np.isin(valid, self.values[np.isfinite(self.values)]).all())   # NEAREST: valor real de OCEANOS
         origin = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen'))).ReadAsArray()
-        self.assertEqual(set(np.unique(origin[origin != 0]).tolist()), {7})
+        self.assertEqual(set(np.unique(origin[origin != 0]).tolist()), {7, 9})
 
     def test_units_come_from_member_scene_files(self):
         manifest = export(self.cat, AOI, self.out)
@@ -112,7 +113,6 @@ class ExportarTests(unittest.TestCase):
         mensual = self.storage/'superimagen'/'calidad_agua'/'fajardo_culebra'/'S2'/'mensual'/'2026-09'/'media_ponderada'
         self.assertTrue(discrete(mensual/'n_observaciones.tif'))
         self.assertFalse(discrete(mensual/'chl_oc3.tif'))
-        self.assertTrue(set(COUNTS) <= {'n_observaciones', 'fecha_origen'})
         int16 = Path(self.temp.name)/'x.tif'
         write_cog(int16, [np.full((600, 600), 3, np.int16)], GRID, data_type=gdal.GDT_Int16, nodata=0)
         self.assertTrue(discrete(int16))
@@ -124,7 +124,7 @@ class ExportarTests(unittest.TestCase):
         band = web.GetRasterBand(1)
         self.assertGreater(band.GetOverviewCount(), 0)
         for index in range(band.GetOverviewCount()):
-            self.assertEqual(set(np.unique(band.GetOverview(index).ReadAsArray()).tolist()) - {0}, {7})
+            self.assertTrue(set(np.unique(band.GetOverview(index).ReadAsArray()).tolist()) - {0} <= {7, 9})   # nunca 8 (0 = sin dato)
 
     def test_never_writes_into_storage_and_replaces_old_month(self):
         (self.out/'2026-08').mkdir(parents=True)
