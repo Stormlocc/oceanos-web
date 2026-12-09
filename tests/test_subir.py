@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 import sin_red
 from exportador.subir import upload_web
@@ -88,6 +89,24 @@ class SubirTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             upload_web(self.out, 'oceanos-web', s3)
         self.assertEqual(s3.log, [])
+
+    def test_wrong_version_or_empty_layers_abort_before_any_listing(self):
+        for manifest in ({'version': 1, 'capas': [{'ruta': COG}]}, {'capas': [{'ruta': COG}]}, {'version': 2},
+                         {'version': 2, 'capas': []}):
+            (self.out/'ultimo.json').write_text(json.dumps(manifest))
+            s3 = FakeS3({'datos/viejo.tif': 1})
+            s3.list_objects_v2 = mock.Mock(side_effect=AssertionError('no debe listar'))
+            with self.assertRaises(ValueError):
+                upload_web(self.out, 'oceanos-web', s3)
+            self.assertEqual(s3.log, [])
+
+    def test_failed_cog_upload_puts_no_manifest_and_deletes_nothing(self):
+        s3 = FakeS3({'datos/2026-08/viejo.tif': 5})
+        s3.upload_file = mock.Mock(side_effect=OSError('se cayó la red'))
+        with self.assertRaises(OSError):
+            upload_web(self.out, 'oceanos-web', s3)
+        self.assertEqual(s3.log, [])
+        self.assertEqual(s3.objects, {'datos/2026-08/viejo.tif': 5})
 
     def test_missing_manifest_aborts(self):
         (self.out/'ultimo.json').unlink()

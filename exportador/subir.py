@@ -8,11 +8,14 @@ DELETE_BATCH = 1000
 
 
 def read_routes(salida):
-    """Rutas de las capas del manifiesto; ValueError si falta ultimo.json o algún archivo."""
+    """Rutas de las capas del manifiesto; ValueError si falta ultimo.json, no es versión 2, no trae capas o falta un archivo."""
     manifest = Path(salida)/'ultimo.json'
     if not manifest.is_file():
         raise ValueError(f'No existe {manifest}: corre primero `python -m exportador exportar`')
-    routes = sorted({layer['ruta'] for layer in json.loads(manifest.read_text())['capas']})
+    data = json.loads(manifest.read_text())
+    if data.get('version') != 2 or not data.get('capas'):
+        raise ValueError(f'{manifest} no es un manifiesto versión 2 con capas: vuelva a correr `python -m exportador exportar`')
+    routes = sorted({layer['ruta'] for layer in data['capas']})
     missing = [r for r in routes if not (Path(salida)/r).is_file()]
     if missing:
         raise ValueError(f'Faltan {len(missing)} archivos del manifiesto en {salida}, p. ej. {missing[0]}')
