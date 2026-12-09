@@ -1,0 +1,115 @@
+---
+// Álbum del mes: todas las láminas de datos y las fotos de campo, filtrables
+// por costa y por tipo. La página pasa de papel a negro mientras entra.
+import { t, type Idioma } from '../../i18n';
+import { FOTOS, srcset } from '../../fotos';
+import { FAMILIAS, valorEn, cifra } from '../../datos/variables';
+import { ZONAS } from '../../datos/zonas';
+interface Props { lang: Idioma }
+const { lang } = Astro.props;
+const escalas = (['turbidez', 'clorofila', 'luz', 'sargazo'] as const).map((f) => {
+  const d = FAMILIAS[f];
+  return { f, nombre: d.nombre[lang], unidad: d.unidad, rampa: d.rampa,
+    min: cifra(valorEn(0, d.dominio, d.escala), lang), max: cifra(valorEn(1, d.dominio, d.escala), lang) };
+});
+const fotos = Object.values(FOTOS);
+---
+<section class="album" id="album" data-album data-lang={lang} aria-labelledby="album-t">
+  <div class="envoltura">
+    <header class="album-cab">
+      <h2 id="album-t">{t(lang, 'album.titulo')}</h2>
+      <p>{t(lang, 'album.bajada')}</p>
+      <dl class="escalas" aria-label={t(lang, 'album.leyenda')}>
+        {escalas.map((e) => (
+          <div>
+            <dt>{e.nombre}{e.unidad && <span> ({e.unidad})</span>}</dt>
+            <dd><span class="rampa" style={`background: linear-gradient(90deg, ${e.rampa.join(', ')})`}></span>
+              <span class="mono">{e.min}</span><span class="mono">{e.max}</span></dd>
+          </div>
+        ))}
+      </dl>
+    </header>
+
+    <div class="filtro" role="group" aria-label={t(lang, 'album.filtro')}>
+      <div class="grupo" role="group" aria-label={t(lang, 'album.costas')} data-grupo="costa">
+        <button type="button" aria-pressed="true" data-valor="">{t(lang, 'album.todas')}</button>
+        {ZONAS.map((z) => <button type="button" aria-pressed="false" data-valor={z.id}>{z.corto}</button>)}
+      </div>
+      <div class="grupo" role="group" aria-label={t(lang, 'album.tipo')} data-grupo="tipo">
+        <button type="button" aria-pressed="true" data-valor="mensual">{t(lang, 'album.mes')}</button>
+        <button type="button" aria-pressed="false" data-valor="dia">{t(lang, 'album.dias')}</button>
+        <button type="button" aria-pressed="false" data-valor="campo">{t(lang, 'album.campo')}</button>
+      </div>
+      <p class="cuenta mono" data-cuenta aria-live="polite"></p>
+    </div>
+
+    <ul class="rejilla" data-rejilla>
+      {fotos.map((f) => (
+        <li class="tesela" data-tipo="campo" hidden>
+          <figure>
+            <div class="marco foto"><img src={`/fotos/${f.archivo}-800.webp`} srcset={srcset(f)} sizes="(max-width: 700px) 50vw, 25vw" alt={f.alt[lang]} loading="lazy" decoding="async" /></div>
+            <figcaption><span>{t(lang, 'album.campo')}</span><span></span><span>{f.credito}</span></figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+    <p class="vacio" data-vacio hidden>{t(lang, 'album.vacio')}</p>
+  </div>
+</section>
+
+<style is:global>
+  /* Global: las teselas de datos las arma album.ts, sin el atributo de ámbito de Astro. */
+  .album { position: relative; padding: clamp(96px, 14vw, 180px) 0 clamp(80px, 10vw, 140px); color: var(--nieve) }
+  .album-cab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 6vw, 96px); align-items: end; margin-bottom: clamp(40px, 6vw, 72px) }
+  .album-cab h2 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); line-height: 1.02; max-width: 14ch }
+  .album-cab > p { color: var(--humo); max-width: 44ch; font-size: 1.02rem }
+  .album .escalas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; margin: 12px 0 0; padding-top: 22px; border-top: 1px solid var(--linea-n) }
+  .album .escalas div { display: grid; gap: 8px }
+  .album .escalas dt { font-size: .84rem; color: var(--nieve) }
+  .album .escalas dt span { color: var(--humo) }
+  .album .escalas dd { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: .74rem; color: var(--humo) }
+  .album .escalas dd span:last-child { text-align: right }
+  .album .rampa { grid-column: 1 / -1; height: 8px; border-radius: 1px }
+
+  .album .filtro { position: sticky; top: 14px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 28px;
+    padding: 8px; width: fit-content; max-width: 100%; border-radius: 14px; background: rgba(24, 24, 24, .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); border: 1px solid var(--linea-n) }
+  .album .grupo { display: flex; flex-wrap: wrap; gap: 4px }
+  .album .grupo + .grupo { padding-left: 14px; border-left: 1px solid var(--linea-n) }
+  .album .grupo button { border: 0; background: transparent; color: var(--humo); padding: 7px 12px; border-radius: 9px; font-size: .86rem; cursor: pointer; transition: background-color .2s, color .2s }
+  .album .grupo button:hover { color: var(--nieve); background: var(--noche-3) }
+  .album .grupo button[aria-pressed='true'] { background: var(--nieve); color: var(--noche) }
+  .album .grupo button:disabled { opacity: .4; cursor: default; background: transparent; color: var(--humo) }
+  .album .grupo button:focus-visible { outline-color: var(--nieve) }
+  .album .cuenta { font-size: .78rem; color: var(--humo); padding-right: 8px }
+
+  .album .rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 3vw, 44px) clamp(14px, 1.6vw, 24px) }
+  .album .tesela figure { margin: 0 }
+  .album .tesela a { color: inherit; text-decoration: none; display: block; border-radius: 2px }
+  .album .tesela a:focus-visible { outline-color: var(--nieve); outline-offset: 6px }
+  .album .marco { aspect-ratio: 4 / 5; background: #1B1B1A; overflow: hidden; position: relative }
+  .album .marco img { width: 100%; height: 100%; object-fit: contain; transition: transform .7s var(--sal) }
+  .album .marco.foto img { object-fit: cover }
+  .album .tesela a:hover .marco img, .album .tesela a:focus-visible .marco img { transform: scale(1.04) }
+  .album .tesela figcaption { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 12px; font-size: .82rem; line-height: 1.35 }
+  .album .tesela figcaption span:first-child { font-family: var(--serif); font-size: 1.05rem; color: var(--nieve) }
+  .album .tesela figcaption span:nth-child(2) { color: var(--nieve); text-align: right; align-self: baseline }
+  .album .tesela figcaption span:nth-child(3) { grid-column: 1 / -1; color: var(--humo); font-variant-numeric: tabular-nums }
+  .album .vacio { color: var(--humo); padding: 40px 0 }
+  .album ::selection { background: var(--nieve); color: var(--noche) }
+
+  @media (max-width: 980px) { .album .rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)) } .album .escalas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  @media (max-width: 700px) {
+    .album-cab { grid-template-columns: 1fr }
+    .album .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .album .filtro { top: 8px; border-radius: 12px }
+    .album .grupo + .grupo { padding-left: 0; border-left: 0 }
+    .album .filtro { display: grid; gap: 6px; width: auto; padding: 6px }
+    .album .grupo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }
+    .album .grupo button { flex: none }
+    .album .cuenta { display: none }
+    .album .tesela figcaption { grid-template-columns: 1fr }
+    .album .tesela figcaption span:nth-child(2) { text-align: left; color: var(--humo) }
+  }
+  @media (prefers-reduced-motion: reduce) { .album .marco img { transition: none } }
+</style>

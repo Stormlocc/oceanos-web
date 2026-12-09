@@ -1,0 +1,84 @@
+---
+// Carrusel en arco de la portada: un hallazgo del mes por lámina. Las cartas de
+// datos las arma src/scripts/arco.ts con ultimo.json; aquí va la carta de campo,
+// que se ve aun sin datos ni JavaScript.
+import { t, type Idioma } from '../../i18n';
+import { FOTOS, srcset } from '../../fotos';
+interface Props { lang: Idioma }
+const { lang } = Astro.props;
+const foto = FOTOS.sondaArena;
+const campo = { titulo: t(lang, 'hallazgo.campo.titulo'), sub: t(lang, 'hallazgo.campo.sub'), texto: t(lang, 'hallazgo.campo.texto') };
+---
+<section class="arco" data-arco data-lang={lang} aria-labelledby="arco-h1">
+  <div class="arco-fijo">
+    <h1 id="arco-h1" class="arco-h1" data-h1>{t(lang, 'arco.h1_sin_mes')}</h1>
+    <div class="arco-escena" data-escena tabindex="0" role="group" aria-roledescription={lang === 'es' ? 'carrusel' : 'carousel'}
+      aria-label={t(lang, 'arco.region')} aria-describedby="arco-ayuda">
+      <a class="carta campo" href="#album" data-carta data-campo
+        data-htitulo={campo.titulo} data-hsub={campo.sub} data-htexto={campo.texto} aria-label={`${campo.titulo}. ${campo.sub}`}>
+        <span class="carta-arte"><img src={`/fotos/${foto.archivo}-800.webp`} srcset={srcset(foto)} sizes="420px" alt={foto.alt[lang]} draggable="false" /></span>
+      </a>
+    </div>
+    <div class="flanco izq" data-flanco>
+      <h2 data-titulo>{campo.titulo}</h2>
+      <p class="sub" data-sub>{campo.sub}</p>
+    </div>
+    <div class="flanco der" data-flanco>
+      <p data-texto>{campo.texto}</p>
+      <a class="ver" data-ver href="#album" hidden>{t(lang, 'arco.ver')}<svg class="ic" aria-hidden="true"><use href="#i-ir"/></svg></a>
+    </div>
+    <p class="arco-cuenta mono" aria-hidden="true" data-cuenta>01 / 01</p>
+    <p class="arco-estado" data-estado role="status">{t(lang, 'arco.cargando')}</p>
+    <p class="vh" id="arco-ayuda">{t(lang, 'arco.ayuda')}</p>
+    <p class="vh" aria-live="polite" data-anuncio></p>
+  </div>
+</section>
+
+<style>
+  .arco { position: relative; --pagina: var(--papel) }
+  .arco-fijo { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden }
+  .arco-h1 { position: absolute; top: clamp(84px, 11vh, 120px); left: 50%; transform: translateX(-50%); width: min(90vw, 62ch); text-align: center;
+    font-size: clamp(1rem, 1.25vw, 1.2rem); font-style: italic; color: var(--tinta-2); z-index: 210 }
+  .arco-escena { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none }
+  .arco-escena.arrastrando { cursor: grabbing }
+  .arco-escena::before, .arco-escena::after { content: ''; position: absolute; top: 0; bottom: 0; width: clamp(40px, 14vw, 260px); z-index: 150; pointer-events: none }
+  .arco-escena::before { left: 0; background: linear-gradient(to right, var(--pagina), transparent) }
+  .arco-escena::after { right: 0; background: linear-gradient(to left, var(--pagina), transparent) }
+  .arco-escena:focus-visible { outline: none }
+  .arco-escena:focus-visible :global(.carta[tabindex='0']) { outline: 2px solid var(--tinta); outline-offset: 6px }
+
+  .arco :global(.carta) { position: absolute; left: 50%; top: 56%; width: var(--lado, 260px); height: var(--lado, 260px);
+    margin: calc(var(--lado, 260px) / -2) 0 0 calc(var(--lado, 260px) / -2); display: block; background: var(--lamina);
+    border: 3px solid var(--blanco); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 14px 32px -12px rgba(0,0,0,.22);
+    will-change: transform; outline-offset: 4px }
+  .arco :global(.carta-arte) { position: absolute; inset: 0; overflow: hidden }
+  .arco :global(.carta-arte img) { width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform .7s var(--sal) }
+  .arco :global(.carta.datos .carta-arte img) { object-fit: contain }
+  .arco :global(.carta:hover .carta-arte img), .arco :global(.carta:focus-visible .carta-arte img) { transform: scale(1.06) }
+  .arco :global(.carta-vacia) { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; font-size: .8rem; color: var(--tinta-2) }
+
+  .flanco { --mitad: calc(var(--lado, 260px) * .725); position: absolute; top: calc(56% - var(--mitad) - var(--lado, 260px) * .1); z-index: 200;
+    width: clamp(200px, 22vw, 330px); transition: opacity .25s, transform .25s var(--sal) }
+  .izq { right: calc(50% + var(--mitad) + clamp(18px, 2.4vw, 40px)); text-align: right }
+  .der { left: calc(50% + var(--mitad) + clamp(18px, 2.4vw, 40px)) }
+  .flanco h2 { font-size: clamp(1.45rem, 2vw, 2.1rem); line-height: 1.08 }
+  .flanco .sub { margin-top: 10px; font-size: .84rem; color: var(--tinta-2); font-variant-numeric: tabular-nums }
+  .der p { font-size: .95rem; line-height: 1.45; color: var(--tinta-2) }
+  .ver { display: inline-flex; align-items: center; gap: .4em; margin-top: 14px; font-size: .9rem; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--linea-2) }
+  .ver .ic { width: 18px; height: 18px }
+  .cambiando .flanco { opacity: 0; transform: translateY(6px) }
+
+  .arco-cuenta { position: absolute; left: 50%; bottom: clamp(18px, 5vh, 44px); transform: translateX(-50%); font-size: .8rem; color: var(--tinta-2); letter-spacing: .04em; pointer-events: none }
+  .arco-estado { position: absolute; left: 50%; bottom: clamp(48px, 9vh, 84px); transform: translateX(-50%); font-size: .85rem; color: var(--tinta-2); text-align: center; width: min(90vw, 52ch) }
+  .arco-estado:empty { display: none }
+
+  @media (max-width: 760px) {
+    .arco-h1 { top: 76px }
+    .flanco { left: 20px; right: 20px; width: auto; text-align: center; top: auto }
+    .izq { top: 136px }
+    .der { bottom: clamp(56px, 9vh, 90px); max-width: 36ch; margin-inline: auto }
+    .der p { font-size: .9rem }
+    .arco :global(.carta) { top: 50% }
+  }
+  @media (prefers-reduced-motion: reduce) { .flanco, .arco :global(.carta-arte img) { transition: none } }
+</style>

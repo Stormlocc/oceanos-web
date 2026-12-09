@@ -1,6 +1,8 @@
 // Familias de variables del visor. Los nombres de OCEANOS cambian con el sensor
 // (TUR_Nechad2009_665 / _654 / _655 …), así que se agrupan por prefijo.
 import umbrales from './umbrales.json';
+// Rampa, dominio y escala de cada familia: los comparte el exportador (exportador/vistas.py).
+import ESCALAS from './escalas.json';
 import type { Sensor } from './tipos';
 
 export type Familia = 'turbidez' | 'sedimentos' | 'clorofila' | 'ndci' | 'luz' | 'sargazo';
@@ -23,32 +25,32 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     id: 'turbidez',
     pregunta: { es: '¿Qué tan clara está el agua?', en: 'How clear is the water?' },
     nombre: { es: 'Turbidez', en: 'Turbidity' },
-    unidad: 'FNU', escala: 'log', dominio: [0.3, 50],
-    rampa: ['#0b2f5b', '#14607a', '#1f9a96', '#7cc4a0', '#d8d29a', '#c79a5a', '#8f5a2c', '#5b3214'],
+    unidad: 'FNU', escala: ESCALAS.turbidez.escala as 'log' | 'lineal', dominio: ESCALAS.turbidez.dominio as [number, number],
+    rampa: ESCALAS.turbidez.rampa,
     sensores: ['S2', 'Landsat', 'OLCI'],
   },
   sedimentos: {
     id: 'sedimentos',
     pregunta: { es: '¿Cuánto sedimento lleva?', en: 'How much sediment does it carry?' },
     nombre: { es: 'Sedimentos en suspensión', en: 'Suspended sediment' },
-    unidad: 'g/m³', escala: 'log', dominio: [0.3, 50],
-    rampa: ['#0b2f5b', '#14607a', '#1f9a96', '#7cc4a0', '#d8d29a', '#c79a5a', '#8f5a2c', '#5b3214'],
+    unidad: 'g/m³', escala: ESCALAS.sedimentos.escala as 'log' | 'lineal', dominio: ESCALAS.sedimentos.dominio as [number, number],
+    rampa: ESCALAS.sedimentos.rampa,
     sensores: ['S2', 'Landsat', 'OLCI'],
   },
   clorofila: {
     id: 'clorofila',
     pregunta: { es: '¿Cuánto fitoplancton hay?', en: 'How much phytoplankton is there?' },
     nombre: { es: 'Clorofila', en: 'Chlorophyll' },
-    unidad: 'mg/m³', escala: 'log', dominio: [0.05, 10],
-    rampa: ['#0b1f4b', '#173f7a', '#1d6f8a', '#2a9d7c', '#6cc15a', '#c2dc4a', '#f0e442'],
+    unidad: 'mg/m³', escala: ESCALAS.clorofila.escala as 'log' | 'lineal', dominio: ESCALAS.clorofila.dominio as [number, number],
+    rampa: ESCALAS.clorofila.rampa,
     sensores: ['S2', 'Landsat', 'OLCI'],
   },
   ndci: {
     id: 'ndci',
     pregunta: { es: 'Índice de clorofila (NDCI)', en: 'Chlorophyll index (NDCI)' },
     nombre: { es: 'NDCI', en: 'NDCI' },
-    unidad: '', escala: 'lineal', dominio: [-0.2, 0.4],
-    rampa: ['#0b1f4b', '#173f7a', '#1d6f8a', '#2a9d7c', '#6cc15a', '#c2dc4a', '#f0e442'],
+    unidad: '', escala: ESCALAS.ndci.escala as 'log' | 'lineal', dominio: ESCALAS.ndci.dominio as [number, number],
+    rampa: ESCALAS.ndci.rampa,
     sensores: ['S2', 'OLCI'],
     motivo: { es: 'Landsat no tiene la banda del borde rojo que usa el NDCI.', en: 'Landsat lacks the red-edge band NDCI needs.' },
   },
@@ -56,8 +58,8 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     id: 'luz',
     pregunta: { es: '¿Hasta dónde llega la luz?', en: 'How deep does light reach?' },
     nombre: { es: 'Atenuación de la luz (Kd490)', en: 'Light attenuation (Kd490)' },
-    unidad: 'm⁻¹', escala: 'log', dominio: [0.03, 1.5],
-    rampa: ['#bfefff', '#6cc9e8', '#2a92c2', '#1f6f9c', '#5c7f6a', '#a3874f', '#7a5230'],
+    unidad: 'm⁻¹', escala: ESCALAS.luz.escala as 'log' | 'lineal', dominio: ESCALAS.luz.dominio as [number, number],
+    rampa: ESCALAS.luz.rampa,
     sensores: ['S2', 'Landsat'],
     motivo: { es: 'OCEANOS no calcula Kd490 para OLCI.', en: 'OCEANOS does not compute Kd490 for OLCI.' },
   },
@@ -65,8 +67,8 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     id: 'sargazo',
     pregunta: { es: '¿Hay sargazo flotando?', en: 'Is there floating sargassum?' },
     nombre: { es: 'Sargazo (FAI)', en: 'Sargassum (FAI)' },
-    unidad: '', escala: 'lineal', dominio: [-0.01, 0.06],
-    rampa: ['#0d2b30', '#1d4a4f', '#4f6f5a', '#b8862f', '#e3b65a', '#f3d58a', '#fff3cf'],
+    unidad: '', escala: ESCALAS.sargazo.escala as 'log' | 'lineal', dominio: ESCALAS.sargazo.dominio as [number, number],
+    rampa: ESCALAS.sargazo.rampa,
     sensores: ['S2', 'Landsat'],
     motivo: { es: 'OCEANOS no calcula el FAI para OLCI.', en: 'OCEANOS does not compute FAI for OLCI.' },
   },
@@ -75,11 +77,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
 export const ORDEN_PANEL: Familia[] = ['turbidez', 'clorofila', 'luz', 'sargazo'];
 
 /** Algoritmos de clorofila disponibles por sensor; el primero es el preferido. */
-export const ALGORITMOS_CLOROFILA: Record<Sensor, string[]> = {
-  S2: ['chl_oc3', 'chl_re_gons', 'chl_oc2', 'chl_ci'],
-  Landsat: ['chl_oc3', 'chl_oc2f', 'chl_ci'],
-  OLCI: ['chl_oc4', 'chl_ci'],
-};
+export const ALGORITMOS_CLOROFILA: Record<Sensor, string[]> = ESCALAS._clorofila_preferida;
 
 export const NOMBRE_ALGORITMO: Record<string, string> = {
   chl_oc2: 'OC2', chl_oc2f: 'OC2', chl_oc3: 'OC3', chl_oc4: 'OC4', chl_ci: 'CI (Hu)', chl_re_gons: 'Gons',

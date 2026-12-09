@@ -1,0 +1,117 @@
+{
+ "turbidez": {
+  "escala": "log",
+  "dominio": [
+   0.3,
+   50.0
+  ],
+  "rampa": [
+   "#0b2f5b",
+   "#14607a",
+   "#1f9a96",
+   "#7cc4a0",
+   "#d8d29a",
+   "#c79a5a",
+   "#8f5a2c",
+   "#5b3214"
+  ]
+ },
+ "sedimentos": {
+  "escala": "log",
+  "dominio": [
+   0.3,
+   50.0
+  ],
+  "rampa": [
+   "#0b2f5b",
+   "#14607a",
+   "#1f9a96",
+   "#7cc4a0",
+   "#d8d29a",
+   "#c79a5a",
+   "#8f5a2c",
+   "#5b3214"
+  ]
+ },
+ "clorofila": {
+  "escala": "log",
+  "dominio": [
+   0.05,
+   10.0
+  ],
+  "rampa": [
+   "#0b1f4b",
+   "#173f7a",
+   "#1d6f8a",
+   "#2a9d7c",
+   "#6cc15a",
+   "#c2dc4a",
+   "#f0e442"
+  ]
+ },
+ "ndci": {
+  "escala": "lineal",
+  "dominio": [
+   -0.2,
+   0.4
+  ],
+  "rampa": [
+   "#0b1f4b",
+   "#173f7a",
+   "#1d6f8a",
+   "#2a9d7c",
+   "#6cc15a",
+   "#c2dc4a",
+   "#f0e442"
+  ]
+ },
+ "luz": {
+  "escala": "log",
+  "dominio": [
+   0.03,
+   1.5
+  ],
+  "rampa": [
+   "#bfefff",
+   "#6cc9e8",
+   "#2a92c2",
+   "#1f6f9c",
+   "#5c7f6a",
+   "#a3874f",
+   "#7a5230"
+  ]
+ },
+ "sargazo": {
+  "escala": "lineal",
+  "dominio": [
+   -0.01,
+   0.06
+  ],
+  "rampa": [
+   "#0d2b30",
+   "#1d4a4f",
+   "#4f6f5a",
+   "#b8862f",
+   "#e3b65a",
+   "#f3d58a",
+   "#fff3cf"
+  ]
+ },
+ "_clorofila_preferida": {
+  "S2": [
+   "chl_oc3",
+   "chl_re_gons",
+   "chl_oc2",
+   "chl_ci"
+  ],
+  "Landsat": [
+   "chl_oc3",
+   "chl_oc2f",
+   "chl_ci"
+  ],
+  "OLCI": [
+   "chl_oc4",
+   "chl_ci"
+  ]
+ }
+}

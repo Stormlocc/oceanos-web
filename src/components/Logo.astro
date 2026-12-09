@@ -42,10 +42,9 @@ const oro = oscuro ? '#F3D58A' : '#E3B65A';
 </span>
 
 <style>
-  .logo { display: inline-flex; align-items: center; gap: .55em; font-weight: 800; letter-spacing: -.02em; font-size: 1.35rem; color: inherit; line-height: 1 }
+  .logo { display: inline-flex; align-items: center; gap: .5em; font-family: var(--serif); font-weight: 500; letter-spacing: -.01em; font-size: 1.3rem; color: inherit; line-height: 1 }
   .logo svg { flex: none; overflow: visible }
-  .dos { color: var(--t600) }
-  .oscuro .dos { color: #4FDCD0 }
+  .dos { font-style: italic; font-weight: 400; padding: 0 .04em }
   .animado .o1 { animation: mece1 5.5s ease-in-out infinite; transform-origin: 24px 20px; transform-box: view-box }
   .animado .o2 { animation: mece2 7s ease-in-out infinite; transform-origin: 24px 30px; transform-box: view-box }
   @keyframes mece1 { 50% { transform: translate(1.2px, -.7px) skewX(-3deg) } }

@@ -111,9 +111,9 @@ export function diasConMapaSargazo(m: Manifiesto, zona: string): string[] {
   return [...s].sort();
 }
 
-/** Días con imagen en la zona (cualquier sensor). */
-export function diasConImagen(m: Manifiesto, zona: string): number {
+/** Días con imagen en la zona (de los sensores dados; por defecto, cualquiera). */
+export function diasConImagen(m: Manifiesto, zona: string, sensores: Sensor[] = ORDEN_SENSORES): number {
   const s = new Set<string>();
-  for (const sensor of ORDEN_SENSORES) for (const f of m.dias[`${zona}/${sensor}`] ?? []) s.add(f);
+  for (const sensor of sensores) for (const f of m.dias[`${zona}/${sensor}`] ?? []) s.add(f);
   return s.size;
 }

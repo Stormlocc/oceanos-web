@@ -12,7 +12,7 @@ describe('i18n', () => {
     for (const k of Object.keys(es)) expect(vars((en as any)[k]), k).toBe(vars((es as any)[k]));
   });
   it('reemplaza variables y nombra meses y días', () => {
-    expect(t('es', 'portada.bajar', { costa: 'Ponce' })).toBe('Bajar a Ponce en el mapa');
+    expect(t('es', 'arco.h1', { mes: 'septiembre de 2026' })).toBe('El agua de cuatro costas de Puerto Rico en septiembre de 2026');
     expect(nombreMes('es', '2026-09')).toBe('septiembre de 2026');
     expect(nombreMes('en', '2026-09')).toBe('September 2026');
     expect(nombreDia('es', '2026-09-03')).toBe('3 de septiembre');

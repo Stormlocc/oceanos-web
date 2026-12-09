@@ -82,3 +82,22 @@ del equipo (Roy, William). Las propuestas de cambios para OCEANOS están en `doc
 - Criterio del FAI para "día con sargazo" (punto 1).
 - Autores de las fotos, lista de lugares, texto de Proyecto y Publicaciones (marcados con el chip
   "por revisar" en el sitio).
+
+## Portada "Arco": hallazgos del mes (09-12-2026)
+
+- **Cálculo:** los hallazgos se calculan en el navegador desde `ultimo.json` (`src/datos/hallazgos.ts`, funciones
+  puras con pruebas). Ninguna cifra se escribe a mano. Un hallazgo que no se puede calcular se omite; por ejemplo, con
+  una sola costa no hay "la más clara".
+- **Sensores:**
+  - Para las medianas se usa el sensor de más detalle que tenga la capa (S2, luego Landsat, luego OLCI), como en
+    la tabla anterior.
+  - "Un mes de nubes" cuenta solo días de Sentinel-2 o Landsat; OLCI pasa casi a diario y no distingue costas.
+- **Imagen de respaldo:** si el compuesto del mes tiene menos del 5 % de píxeles con valor (`cobertura` < 0,05), la carta
+  muestra la turbidez del día con más agua visible de esa costa y sensor, y lo dice en el texto. En septiembre pasa con
+  Ponce–Guayanilla y La Parguera–Guánica.
+- **Sargazo:** la carta de sargazo dice "días con mapa del FAI" y aclara que el mapa no confirma sargazo, igual que la
+  tabla anterior (ver arriba).
+- **Fotos de campo:** se muestran en color. La referencia de diseño usa blanco y negro, pero en este sitio el color es
+  dato.
+- **Tierra:** las imágenes de datos no tienen tierra ni costa dibujadas porque el exportador solo publica agua. Se
+  presentan como láminas: lo que no es agua con dato queda del color del papel.

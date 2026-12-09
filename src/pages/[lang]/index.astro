@@ -1,23 +1,18 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Superficie from '../../components/portada/Superficie.astro';
-import Termoclina from '../../components/portada/Termoclina.astro';
-import Arrecife from '../../components/portada/Arrecife.astro';
-import Fondo from '../../components/portada/Fondo.astro';
+import Arco from '../../components/arco/Arco.astro';
+import Album from '../../components/arco/Album.astro';
 import { IDIOMAS, type Idioma } from '../../i18n';
 export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
 const lang = Astro.params.lang as Idioma;
 ---
 <Base lang={lang} pagina="inicio" clase="portada">
-  <Superficie lang={lang} />
-  <Termoclina lang={lang} />
-  <Arrecife lang={lang} />
-  <Fondo lang={lang} />
+  <Arco lang={lang} />
+  <Album lang={lang} />
 </Base>
-<script>import '../../scripts/portada';</script>
+<script>import '../../scripts/arco'; import '../../scripts/album';</script>
 <style is:global>
-  .portada { background: #041A1D }
+  /* La página pasa de papel a negro mientras entra el álbum (--p lo pone album.ts). */
+  .portada { --p: 0; background: color-mix(in srgb, var(--noche) calc(var(--p) * 100%), var(--papel)) }
   .portada .enc { position: absolute; left: 0; right: 0; top: 0 }
-  .portada .pie { margin-top: 0 }
-  .portada .pie-arrecife { display: none }
 </style>

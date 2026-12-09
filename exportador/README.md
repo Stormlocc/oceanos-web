@@ -19,6 +19,20 @@ env PYTHONPATH=.:$HOME/projects/oceanos python -m exportador exportar [--storage
     [--salida datos-locales/web] [--mes AAAA-MM] [--sensor S2 Landsat OLCI]
 ```
 
+## Vistas (imágenes del mes)
+
+`exportar` termina pintando las vistas; `python -m exportador vistas` las repinta solas a partir de `--salida`. Cada vista
+es un WebP cuadrado de 1024 px en `<mes>/vistas/...`, con la misma rampa, dominio y escala que el visor
+(`src/datos/escalas.json`, compartido con el sitio). Lo que no es agua con dato queda transparente. El cuadro se recorta
+alrededor del agua válida, sin contar el 3 % de píxeles sueltos de cada borde. Se pintan:
+
+- del compuesto mensual, la turbidez, la clorofila preferida y el Kd490;
+- de cada escena diaria, la turbidez;
+- de cada sargazo diario, el FAI.
+
+`ultimo.json` gana `vistas: [{capa, ruta, bytes, cobertura, caja_wgs84}]`. `cobertura` es la fracción de píxeles con
+valor en toda la capa; la portada la usa para elegir imagen. `subir` sube las vistas como `image/webp` inmutables.
+
 ## Subir al bucket
 
 `python -m exportador subir` sube `--salida` al bucket `oceanos-web` bajo `datos/` (perfil `oceanos`, región

@@ -1,11 +1,11 @@
 ---
-// Páginas de lectura: cerca de la superficie, tramo claro del degradado.
+// Páginas de lectura: papel blanco, título en serif y una columna de lectura.
 import Base from './Base.astro';
 import { t, type Idioma } from '../i18n';
 interface Props { lang: Idioma; pagina: string; titulo: string; entrada?: string; revisar?: boolean }
 const { lang, pagina, titulo, entrada, revisar = false } = Astro.props;
 ---
-<Base lang={lang} pagina={pagina} titulo={titulo} descripcion={entrada} clase="superficie">
+<Base lang={lang} pagina={pagina} titulo={titulo} descripcion={entrada} clase="papel">
   <div class="lectura envoltura">
     <header class="lectura-cab">
       <h1>{titulo}</h1>
@@ -16,6 +16,6 @@ const { lang, pagina, titulo, entrada, revisar = false } = Astro.props;
   </div>
 </Base>
 <style>
-  .lectura-cab { margin-bottom: clamp(40px, 6vw, 80px); padding-bottom: clamp(28px, 4vw, 44px); border-bottom: 1px dashed rgba(8,46,51,.3) }
+  .lectura-cab { margin-bottom: clamp(40px, 6vw, 88px); padding-bottom: clamp(28px, 4vw, 48px); border-bottom: 1px solid var(--linea) }
   .revisar-cab { margin-top: 18px }
 </style>

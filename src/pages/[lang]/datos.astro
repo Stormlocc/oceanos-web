@@ -23,9 +23,9 @@ const indice = [...(entrada.body ?? '').matchAll(/<h2 id="([\w-]+)">(.*?)<\/h2>/
   .indice { position: sticky; top: 24px; font-size: .95rem }
   .indice ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: i }
   .indice a { display: block; padding: 7px 0; text-decoration: none; color: var(--tinta-2); border-top: 1px dashed rgba(8,46,51,.2) }
-  .indice a:hover { color: var(--t950); text-decoration: underline }
+  .indice a:hover { color: var(--tinta); text-decoration: underline }
   .metodos :global(.prosa h2:first-child) { margin-top: 0 }
   .metodos :global(.prosa h2) { scroll-margin-top: 24px }
-  .metodos :global(.prosa blockquote) { font-variation-settings: 'MONO' 1, 'CASL' 0; font-size: 1.35rem }
+  .metodos :global(.prosa blockquote) { font-family: var(--serif); font-size: 1.35rem }
   @media (max-width: 960px) { .metodos { grid-template-columns: 1fr } .indice { position: static } }
 </style>

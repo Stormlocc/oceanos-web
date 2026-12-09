@@ -6,21 +6,18 @@ const { lang } = Astro.props;
 const correos = 'anthony.lopez7@upr.edu,roy.armstrong@upr.edu,william.hernandez@upr.edu';
 ---
 <footer class="pie">
-  <svg class="pie-arrecife" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 120V92c40-6 62-30 96-30 30 0 34 22 58 22 20 0 22-40 48-40 22 0 26 30 44 30 30 0 40-58 74-58 26 0 28 46 52 46 30 0 44-20 78-20 40 0 44 34 80 34 22 0 30-52 58-52 24 0 30 40 50 40 26 0 30-18 60-18 34 0 40 30 70 30 24 0 30-64 62-64 30 0 32 50 58 50 28 0 34-24 66-24 36 0 40 36 74 36 20 0 30-46 56-46 24 0 30 30 52 30 30 0 46-24 80-24 30 0 44 30 76 30 20 0 30-26 52-26 28 0 40 30 96 30V120z" fill="#041A1D"/>
-  </svg>
   <div class="pie-in envoltura">
     <div class="pie-marca">
       <Logo oscuro animado={false} tam={40} id="pie" />
       <p>{t(lang, 'sitio.descripcion')}</p>
-      <a class="boton oro" href={`mailto:${correos}?subject=${encodeURIComponent(t(lang, 'contacto.asunto'))}`}>{t(lang, 'pie.contacto')}</a>
+      <a class="boton" href={`mailto:${correos}?subject=${encodeURIComponent(t(lang, 'contacto.asunto'))}`}>{t(lang, 'pie.contacto')}</a>
     </div>
     <div class="pie-texto">
       <p>{t(lang, 'pie.patrocinio')}</p>
       <p>{t(lang, 'pie.socios')}</p>
       <p>{t(lang, 'pie.datos')}</p>
     </div>
-    <nav class="pie-nav" aria-label="Pie">
+    <nav class="pie-nav" aria-label={t(lang, 'nav.pie')}>
       <a href={ruta(lang, 'mapa')}>{t(lang, 'nav.mapa')}</a>
       <a href={ruta(lang, 'proyecto')}>{t(lang, 'nav.proyecto')}</a>
       <a href={ruta(lang, 'datos')}>{t(lang, 'nav.datos')}</a>
@@ -34,16 +31,17 @@ const correos = 'anthony.lopez7@upr.edu,roy.armstrong@upr.edu,william.hernandez@
 </footer>
 
 <style>
-  .pie { position: relative; background: var(--fondo); color: var(--b100); margin-top: 120px; padding-bottom: 28px; --ic-acc: var(--t300) }
-  .pie-arrecife { position: absolute; left: 0; right: 0; bottom: 100%; width: 100%; height: 120px; display: block }
-  .pie-in { display: grid; grid-template-columns: 1.1fr 1.3fr .7fr; gap: clamp(28px, 5vw, 72px); padding-top: 24px }
-  .pie-marca { display: grid; gap: 18px; align-content: start; color: var(--t100) }
-  .pie-marca p { color: var(--b200); max-width: 32ch }
+  .pie { background: var(--noche); color: var(--humo); padding: clamp(64px, 8vw, 112px) 0 28px }
+  .pie-in { display: grid; grid-template-columns: 1.1fr 1.3fr .7fr; gap: clamp(28px, 5vw, 72px) }
+  .pie-marca { display: grid; gap: 20px; align-content: start; color: var(--nieve) }
+  .pie-marca p { color: var(--humo); max-width: 32ch }
   .pie-marca .boton { justify-self: start }
-  .pie-texto { display: grid; gap: 14px; align-content: start; color: var(--b200); font-size: .95rem; max-width: 60ch }
-  .pie-nav { display: grid; gap: 8px; align-content: start }
-  .pie-nav a { text-decoration: none; color: var(--t100); width: fit-content }
-  .pie-nav a:hover { text-decoration: underline; text-decoration-color: var(--t400) }
-  .pie-final { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 20px; border-top: 1px dashed rgba(212,248,242,.22); font-size: .85rem; color: var(--b300) }
+  .pie-marca .boton:hover { background: var(--nieve); color: var(--noche); border-color: var(--nieve) }
+  .pie-texto { display: grid; gap: 14px; align-content: start; font-size: .92rem; max-width: 60ch }
+  .pie-nav { display: grid; gap: 6px; align-content: start; font-family: var(--serif); font-size: 1.05rem }
+  .pie-nav a { text-decoration: none; color: var(--nieve); width: fit-content }
+  .pie-nav a:hover { text-decoration: underline; text-decoration-color: var(--humo) }
+  .pie-final { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--linea-n); font-size: .82rem }
+  .pie :global(::selection) { background: var(--nieve); color: var(--noche) }
   @media (max-width: 860px) { .pie-in { grid-template-columns: 1fr } }
 </style>

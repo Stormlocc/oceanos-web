@@ -7,6 +7,7 @@ from oceanos.config import PROFILE, profile
 from .catalogo import abrir_catalogo
 from .exportar import export
 from .subir import upload_web
+from .vistas import vistas
 
 FAMILIES = {'S2': 'sentinel2', 'Landsat': 'landsat', 'OLCI': 'olci'}
 
@@ -24,6 +25,8 @@ def parser():
     cmd.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta de salida')
     cmd.add_argument('--mes', metavar='AAAA-MM', help='mes a publicar. Por defecto el último con compuesto mensual')
     cmd.add_argument('--sensor', nargs='+', choices=list(FAMILIES), help='sensores a publicar. Por defecto todos')
+    vi = commands.add_parser('vistas', help='pinta las vistas del mes (WebP) y las añade a ultimo.json (sin red)')
+    vi.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
     up = commands.add_parser('subir', help='sube la carpeta web al bucket (COG, luego ultimo.json, y borra lo viejo)')
     up.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
     up.add_argument('--bucket', default=os.environ.get('OCEANOS_WEB_BUCKET', 'oceanos-web'),
@@ -44,6 +47,12 @@ def exportar(args):
         catalog.db.close()
     print(f"Web {manifest['mes']}: {len(manifest['capas'])} capas, {size(manifest['bytes'])} · "
           f"{', '.join(manifest['zonas_sensores'])}")
+    pintar(args)
+
+
+def pintar(args):
+    lista = vistas(args.salida)
+    print(f"Vistas: {len(lista)} imágenes, {size(sum(v['bytes'] for v in lista))}")
 
 
 def subir(args):
@@ -65,7 +74,7 @@ def aws_error(error):
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        {'exportar': exportar, 'subir': subir}[args.command](args)
+        {'exportar': exportar, 'vistas': pintar, 'subir': subir}[args.command](args)
     except (ValueError, RuntimeError) as error:
         print(error, file=sys.stderr)
         return 1

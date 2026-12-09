@@ -22,6 +22,15 @@ export interface Capa {
   resumen: Resumen | null;
 }
 
+/** Imagen ya pintada de una capa (WebP cuadrado, misma rampa que el visor). */
+export interface Vista {
+  capa: string;             // ruta de la capa que pinta
+  ruta: string;             // ruta del WebP, relativa a la raíz de datos
+  bytes: number;
+  cobertura: number;        // fracción 0–1 de píxeles con valor en toda la capa
+  caja_wgs84: [number, number, number, number];
+}
+
 export interface Manifiesto {
   version: number;
   mes: string;
@@ -33,4 +42,5 @@ export interface Manifiesto {
   zonas_sensores: string[];
   dias: Record<string, string[]>;
   capas: Capa[];
+  vistas?: Vista[];         // ausente en manifiestos anteriores a las vistas
 }

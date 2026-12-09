@@ -3,19 +3,20 @@ import json
 from pathlib import Path
 
 COG_ARGS = {'ContentType': 'image/tiff', 'CacheControl': 'public, max-age=31536000, immutable'}
+VISTA_ARGS = {'ContentType': 'image/webp', 'CacheControl': 'public, max-age=31536000, immutable'}
 MANIFEST_ARGS = {'ContentType': 'application/json; charset=utf-8', 'CacheControl': 'public, max-age=300'}
 DELETE_BATCH = 1000
 
 
 def read_routes(salida):
-    """Rutas de las capas del manifiesto; ValueError si falta ultimo.json, no es versión 2, no trae capas o falta un archivo."""
+    """Rutas de las capas y las vistas del manifiesto; ValueError si falta ultimo.json, no es versión 2, no trae capas o falta un archivo."""
     manifest = Path(salida)/'ultimo.json'
     if not manifest.is_file():
         raise ValueError(f'No existe {manifest}: corre primero `python -m exportador exportar`')
     data = json.loads(manifest.read_text())
     if data.get('version') != 2 or not data.get('capas'):
         raise ValueError(f'{manifest} no es un manifiesto versión 2 con capas: vuelva a correr `python -m exportador exportar`')
-    routes = sorted({layer['ruta'] for layer in data['capas']})
+    routes = sorted({layer['ruta'] for layer in data['capas']} | {v['ruta'] for v in data.get('vistas', [])})
     missing = [r for r in routes if not (Path(salida)/r).is_file()]
     if missing:
         raise ValueError(f'Faltan {len(missing)} archivos del manifiesto en {salida}, p. ej. {missing[0]}')
@@ -57,7 +58,7 @@ def upload_web(salida, bucket, client, prefix='datos/'):
         if remote.get(key) == path.stat().st_size:
             result['omitidos'] += 1
             continue
-        client.upload_file(str(path), bucket, key, ExtraArgs=COG_ARGS)
+        client.upload_file(str(path), bucket, key, ExtraArgs=VISTA_ARGS if route.endswith('.webp') else COG_ARGS)
         result['subidos'] += 1
         result['bytes'] += path.stat().st_size
     manifest = salida/'ultimo.json'

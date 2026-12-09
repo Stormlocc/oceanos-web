@@ -83,11 +83,11 @@ function estiloBase(base: Estado['base']): string | StyleSpecification {
 const PROPIAS = ['datos', 'zona-borde', 'dibujo-relleno', 'dibujo-linea', 'dibujo-puntos', 'pixel-punto'];
 function capasPropias(): LayerSpecification[] {
   return [
-    { id: 'zona-borde', type: 'line', source: 'zona', paint: { 'line-color': '#72E4D8', 'line-width': 1.4, 'line-dasharray': [3, 3], 'line-opacity': 0.75 } },
-    { id: 'dibujo-relleno', type: 'fill', source: 'dibujo', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#F3D58A', 'fill-opacity': 0.12 } },
-    { id: 'dibujo-linea', type: 'line', source: 'dibujo', paint: { 'line-color': '#E3B65A', 'line-width': 2, 'line-dasharray': [2, 1.5] } },
-    { id: 'dibujo-puntos', type: 'circle', source: 'dibujo', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#E3B65A', 'circle-stroke-color': '#041A1D', 'circle-stroke-width': 1.5 } },
-    { id: 'pixel-punto', type: 'circle', source: 'pixel', paint: { 'circle-radius': 7, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#EFFCFA', 'circle-stroke-width': 2.5 } },
+    { id: 'zona-borde', type: 'line', source: 'zona', paint: { 'line-color': '#F2F2EF', 'line-width': 1.2, 'line-dasharray': [3, 3], 'line-opacity': 0.75 } },
+    { id: 'dibujo-relleno', type: 'fill', source: 'dibujo', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#F2F2EF', 'fill-opacity': 0.1 } },
+    { id: 'dibujo-linea', type: 'line', source: 'dibujo', paint: { 'line-color': '#F2F2EF', 'line-width': 2, 'line-dasharray': [2, 1.5] } },
+    { id: 'dibujo-puntos', type: 'circle', source: 'dibujo', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#F2F2EF', 'circle-stroke-color': '#0D0D0D', 'circle-stroke-width': 1.5 } },
+    { id: 'pixel-punto', type: 'circle', source: 'pixel', paint: { 'circle-radius': 7, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#F2F2EF', 'circle-stroke-width': 2.5 } },
   ];
 }
 const geojsonVacio = { type: 'FeatureCollection' as const, features: [] };
@@ -141,10 +141,10 @@ function tenir(map: MapaML) {
     if (PROPIAS.includes(l.id) || l.id === 'datos') continue;
     const id = l.id.toLowerCase();
     try {
-      if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#0B2629');
-      else if (l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', /water|ocean|sea/.test(id) ? '#041A1D' : '#0D2C30');
-      else if (l.type === 'line') map.setPaintProperty(l.id, 'line-color', /water|river|stream/.test(id) ? '#0A3A40' : /boundary|admin/.test(id) ? '#3E7F86' : '#1D4A50');
-      else if (l.type === 'symbol' && l.layout && 'text-field' in l.layout) { map.setPaintProperty(l.id, 'text-color', '#8FCFC8'); map.setPaintProperty(l.id, 'text-halo-color', '#041A1D'); }
+      if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#141414');
+      else if (l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', /water|ocean|sea/.test(id) ? '#0B0B0B' : '#1C1C1B');
+      else if (l.type === 'line') map.setPaintProperty(l.id, 'line-color', /water|river|stream/.test(id) ? '#141414' : /boundary|admin/.test(id) ? '#5A5A58' : '#2C2C2A');
+      else if (l.type === 'symbol' && l.layout && 'text-field' in l.layout) { map.setPaintProperty(l.id, 'text-color', '#B4B4B0'); map.setPaintProperty(l.id, 'text-halo-color', '#0B0B0B'); }
     } catch { /* capa sin esa propiedad */ }
   }
 }
@@ -770,7 +770,7 @@ let marcaUbicacion: maplibregl.Marker | undefined;
 function ubicar() {
   if (!('geolocation' in navigator)) { aviso(tt('mapa.ubicacion.error'), true); return; }
   navigator.geolocation.getCurrentPosition(
-    (p) => { mapa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13, duration: quieto ? 0 : 1400 }); (marcaUbicacion ??= new maplibregl.Marker({ color: '#F3D58A' })).setLngLat([p.coords.longitude, p.coords.latitude]).addTo(mapa); },
+    (p) => { mapa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13, duration: quieto ? 0 : 1400 }); (marcaUbicacion ??= new maplibregl.Marker({ color: '#F2F2EF' })).setLngLat([p.coords.longitude, p.coords.latitude]).addTo(mapa); },
     () => aviso(tt('mapa.ubicacion.error'), true), { enableHighAccuracy: true, timeout: 10000 });
 }
 
