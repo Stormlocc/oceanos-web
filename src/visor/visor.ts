@@ -94,6 +94,7 @@ const geojsonVacio = { type: 'FeatureCollection' as const, features: [] };
 
 /** Cambia el mapa base conservando las capas de datos y de dibujo. */
 function ponerBase(map: MapaML, base: Estado['base']) {
+  estiloListo.set(map, false);
   map.setStyle(estiloBase(base), {
     transformStyle: (prev, next) => {
       const fuentes = { ...next.sources };
@@ -110,6 +111,15 @@ function ponerBase(map: MapaML, base: Estado['base']) {
   });
 }
 
+// isStyleLoaded() es falso mientras cargan teselas; 'style.load' solo llega una vez por estilo.
+// Por eso se lleva la cuenta propia: el estilo está listo desde su 'style.load' hasta el próximo setStyle.
+const estiloListo = new WeakMap<MapaML, boolean>();
+const pendiente = new WeakMap<MapaML, () => void>();
+function cuandoListo(map: MapaML, f: () => void) {
+  if (estiloListo.get(map)) { f(); return; }
+  pendiente.set(map, f);
+}
+
 function ponerDatos(map: MapaML, capa: Capa | null, estilo: Estilo | null) {
   const aplicar = () => {
     if (map.getLayer('datos')) map.removeLayer('datos');
@@ -122,7 +132,7 @@ function ponerDatos(map: MapaML, capa: Capa | null, estilo: Estilo | null) {
     const simbolos = map.getStyle().layers.find((l) => l.type === 'symbol' && !PROPIAS.includes(l.id));
     map.addLayer({ id: 'datos', type: 'raster', source: 'datos', paint: { 'raster-opacity': estado.opacidad, 'raster-resampling': 'nearest', 'raster-fade-duration': quieto ? 0 : 250 } }, simbolos?.id ?? (map.getLayer('zona-borde') ? 'zona-borde' : undefined));
   };
-  if (map.isStyleLoaded()) aplicar(); else map.once('style.load', aplicar);
+  cuandoListo(map, aplicar);
 }
 
 function crearMapa(id: string, interactivo = true): MapaML {
@@ -137,6 +147,8 @@ function crearMapa(id: string, interactivo = true): MapaML {
   map.on('style.load', () => {
     for (const s of ['zona', 'dibujo', 'pixel']) if (!map.getSource(s)) map.addSource(s, { type: 'geojson', data: geojsonVacio });
     for (const l of capasPropias()) if (!map.getLayer(l.id)) map.addLayer(l);
+    estiloListo.set(map, true);
+    const f = pendiente.get(map); pendiente.delete(map); f?.();
   });
   return map;
 }
@@ -168,7 +180,7 @@ function pintarPanel() {
   const grupo: Familia[] = estado.familia === 'turbidez' || estado.familia === 'sedimentos' ? ['turbidez', 'sedimentos'] : estado.familia === 'clorofila' || estado.familia === 'ndci' ? ['clorofila', 'ndci'] : [estado.familia];
   const opciones = grupo.flatMap((f) => variablesDe(capas, f, estado.sensor).map((v) => ({ f, v })));
   const actual = capaActual();
-  sel.innerHTML = opciones.map(({ f, v }) => `<option value="${f}|${v}" ${actual?.variable === v ? 'selected' : ''}>${esc(familiaDef(f).nombre[lang].replace(/ \(.*\)$/, ''))}: ${esc(nombreAlgoritmo(v))}</option>`).join('');
+  sel.innerHTML = opciones.map(({ f, v }) => `<option value="${esc(`${f}|${v}`)}" ${actual?.variable === v ? 'selected' : ''}>${esc(familiaDef(f).nombre[lang].replace(/ \(.*\)$/, ''))}: ${esc(nombreAlgoritmo(v))}</option>`).join('');
   sel.disabled = opciones.length < 2;
   const def = familiaDef(estado.familia);
   $<HTMLInputElement>('[data-min]').value = String(estado.min ?? def.dominio[0]);
@@ -240,8 +252,8 @@ function pintarTiempo() {
     const etiq = marcas.has(d) ? `<small aria-hidden="true">${d}</small>` : '';
     if (!x) { html.push(`<li><button class="nada" tabindex="-1" aria-hidden="true" disabled></button>${etiq}</li>`); continue; }
     const nombre = diaNombre(f);
-    if (!x.capa) html.push(`<li><button class="vacio" data-dia="${f}" aria-label="${esc(`${nombre}: ${tt('mapa.dia_sin_agua')}`)}" title="${esc(`${nombre}: ${tt('mapa.dia_sin_agua')}`)}"></button>${etiq}</li>`);
-    else html.push(`<li><button data-dia="${f}" style="--c:${x.cobertura.toFixed(2)}" aria-pressed="${estado.dia === f}" aria-label="${esc(nombre)}" title="${esc(nombre)}"></button>${etiq}</li>`);
+    if (!x.capa) html.push(`<li><button class="vacio" data-dia="${esc(f)}" aria-label="${esc(`${nombre}: ${tt('mapa.dia_sin_agua')}`)}" title="${esc(`${nombre}: ${tt('mapa.dia_sin_agua')}`)}"></button>${etiq}</li>`);
+    else html.push(`<li><button data-dia="${esc(f)}" style="--c:${x.cobertura.toFixed(2)}" aria-pressed="${estado.dia === f}" aria-label="${esc(nombre)}" title="${esc(nombre)}"></button>${etiq}</li>`);
   }
   $('[data-dias]').innerHTML = html.join('');
   for (const b of $$<HTMLButtonElement>('[data-modo]')) b.setAttribute('aria-checked', String((b.dataset.modo === 'dia') === !!estado.dia));
@@ -263,6 +275,7 @@ function alternarPlay(forzarPausa = false) {
   const dias = diasConCapa();
   if (dias.length < 2) return;
   let i = estado.dia ? dias.indexOf(estado.dia) : -1;
+  if (i >= dias.length - 1) i = -1; // desde el último día, vuelve a empezar
   const paso = () => {
     i++;
     if (i >= dias.length) { alternarPlay(true); return; }
@@ -270,8 +283,8 @@ function alternarPlay(forzarPausa = false) {
   };
   b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pausa"/></svg>';
   b.setAttribute('aria-label', tt('mapa.pausar'));
-  paso();
   reproduciendo = window.setInterval(paso, quieto ? 2600 : 1800);
+  paso();
 }
 
 // ───────────── aplicar estado
@@ -283,13 +296,22 @@ function normalizar() {
     else estado.familia = 'turbidez';
   }
   if (estado.dia && !m.dias[`${estado.zona}/${estado.sensor}`]?.includes(estado.dia)) estado.dia = undefined;
+  // Límites a mano solo si son válidos para la escala (p. ej. desde un enlace editado).
+  const { min, max } = estado;
+  if (min !== undefined || max !== undefined) {
+    const log = familiaDef(estado.familia).escala === 'log';
+    if (!(Number.isFinite(min) && Number.isFinite(max) && max! > min! && (!log || min! > 0))) { estado.min = undefined; estado.max = undefined; }
+  }
 }
 
 function cambiar(p: Partial<Estado>, pausar = true) {
   if (pausar && reproduciendo) alternarPlay(true);
   const familiaCambio = p.familia && p.familia !== estado.familia;
   estado = { ...estado, ...p };
-  if (familiaCambio && !('variable' in p)) { estado.variable = undefined; estado.min = undefined; estado.max = undefined; }
+  if (familiaCambio) {
+    if (!('variable' in p)) estado.variable = undefined;
+    if (!('min' in p)) { estado.min = undefined; estado.max = undefined; }
+  }
   aplicar();
 }
 
@@ -313,6 +335,8 @@ function aplicar() {
   zonaPintada = estado.zona;
   if (mapaB) actualizarCortina();
   cerrarPixel();
+  // Si hay un área abierta, se recalcula con la capa nueva (valores, unidad y umbral coherentes).
+  if (!$('[data-area]').hidden && vertices.length > 2 && !dibujando) cerrarArea();
   guardarUrl();
 }
 
@@ -430,8 +454,11 @@ function modoDibujo(on: boolean) {
   if (on) { vertices = []; pintarDibujo(); cerrarPixel(); $('[data-area]').hidden = true; }
 }
 
+let consultaArea = 0;
 async function cerrarArea() {
   if (vertices.length < 3) { modoDibujo(false); pintarDibujo(); return; }
+  const yo = ++consultaArea;
+  ultimoCsv = null;
   modoDibujo(false);
   pintarDibujo(true);
   const el = $('[data-area]');
@@ -448,6 +475,7 @@ async function cerrarArea() {
   const km2 = areaKm2(poli, latMedia);
   try {
     const v = await fuente.ventana(capa, bbox, 3_000_000);
+    if (yo !== consultaArea) return;
     const def = familiaDef(estado.familia);
     const vals = v ? valoresDentro(v, poli) : [];
     const umb = umbralesDe(estado.familia);
@@ -471,7 +499,7 @@ async function cerrarArea() {
     el.innerHTML = partes.join('');
     el.querySelector<HTMLButtonElement>('[data-csv]')?.addEventListener('click', bajarCsv);
     ubicarFlotante(el, pt.x, pt.y);
-  } catch { el.innerHTML = cab + `<p class="f-txt">${esc(tt('mapa.error'))}</p>`; }
+  } catch { if (yo === consultaArea) el.innerHTML = cab + `<p class="f-txt">${esc(tt('mapa.error'))}</p>`; }
 }
 
 function bajarCsv() {
@@ -521,7 +549,7 @@ function modoCortina(on: boolean) {
     mapaB = crearMapa('mapa-b', false);
     mapaB.jumpTo({ center: mapa.getCenter(), zoom: mapa.getZoom() });
     sincronizar(mapa, mapaB);
-    mapaB.once('style.load', actualizarCortina);
+    actualizarCortina();
     ponerCorte(50);
   } else if (!on && mapaB) {
     mapaB.remove(); mapaB = null; elB.hidden = true; mango.hidden = true;
@@ -694,6 +722,7 @@ function enlazar() {
     if (dibujando) { modoDibujo(false); vertices = []; pintarDibujo(); }
     else if (!$('[data-menu]').hidden) $('[data-menu]').hidden = true;
     else if (!pixelEl().hidden) cerrarPixel();
+    else if (!$('[data-area]').hidden) { $('[data-area]').hidden = true; vertices = []; pintarDibujo(); }
   });
   // Hoja del panel en el móvil.
   const asa = $<HTMLButtonElement>('.panel-asa');
@@ -709,13 +738,23 @@ function enlazar() {
     const actual = parseFloat(getComputedStyle(raiz).getPropertyValue('--corte')) || 50;
     if (e.key === 'ArrowLeft') ponerCorte(actual - 5); if (e.key === 'ArrowRight') ponerCorte(actual + 5);
   });
-  addEventListener('hashchange', () => { const n = leerEstado(location.hash, ZONAS.map((z) => z.id)); if (escribirEstado({ ...n, vista: undefined }) !== escribirEstado({ ...estado, vista: undefined })) { estado = { ...n }; aplicar(); } });
+  addEventListener('hashchange', () => {
+    const n = leerEstado(location.hash, ZONAS.map((z) => z.id));
+    if (escribirEstado(n) === escribirEstado(estado)) return;
+    const cambioDatos = escribirEstado({ ...n, vista: undefined }) !== escribirEstado({ ...estado, vista: undefined });
+    estado = { ...n };
+    if (n.vista) { zonaPintada = n.zona; mapa.jumpTo({ center: [n.vista[0], n.vista[1]], zoom: n.vista[2] }); }
+    if (cambioDatos) aplicar();
+    modoCortina(!!n.cortina);
+    if (mapaB) actualizarCortina();
+  });
 }
 
+let marcaUbicacion: maplibregl.Marker | undefined;
 function ubicar() {
   if (!('geolocation' in navigator)) { aviso(tt('mapa.ubicacion.error'), true); return; }
   navigator.geolocation.getCurrentPosition(
-    (p) => { mapa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13, duration: quieto ? 0 : 1400 }); new maplibregl.Marker({ color: '#F3D58A' }).setLngLat([p.coords.longitude, p.coords.latitude]).addTo(mapa); },
+    (p) => { mapa.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 13, duration: quieto ? 0 : 1400 }); (marcaUbicacion ??= new maplibregl.Marker({ color: '#F3D58A' })).setLngLat([p.coords.longitude, p.coords.latitude]).addTo(mapa); },
     () => aviso(tt('mapa.ubicacion.error'), true), { enableHighAccuracy: true, timeout: 10000 });
 }
 
@@ -748,7 +787,7 @@ async function iniciar() {
     if (mejor?.n) estado.zona = mejor.z;
   }
   const arrancar = () => { aplicar(); cargando.classList.add('listo'); };
-  if (mapa.isStyleLoaded()) arrancar(); else mapa.once('load', arrancar);
+  cuandoListo(mapa, arrancar);
   mapa.on('click', (e) => {
     if (dibujando) {
       const p = [e.lngLat.lng, e.lngLat.lat] as [number, number];

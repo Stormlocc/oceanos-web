@@ -183,5 +183,6 @@
   "noencontrado.titulo": "Aquí no hay agua",
   "noencontrado.txt": "Esta página no existe. Vuelve a la superficie.",
   "noencontrado.volver": "Volver al inicio",
-  "mapa.herramientas": "Herramientas del mapa"
+  "mapa.herramientas": "Herramientas del mapa",
+  "nav.principal": "Principal"
 }

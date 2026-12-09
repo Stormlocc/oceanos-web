@@ -25,8 +25,8 @@ const p = pagina === 'inicio' ? '' : pagina;
     <meta name="description" content={desc} />
     <meta name="theme-color" content={oscuro ? '#041A1D' : '#A6F2E6'} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" hreflang={lang} href={ruta(lang, p)} />
-    <link rel="alternate" hreflang={otro} href={ruta(otro, p)} />
+    {pagina !== '404' && <link rel="alternate" hreflang={lang} href={ruta(lang, p)} />}
+    {pagina !== '404' && <link rel="alternate" hreflang={otro} href={ruta(otro, p)} />}
     <meta property="og:title" content={tituloCompleto} />
     <meta property="og:description" content={desc} />
     <meta property="og:type" content="website" />

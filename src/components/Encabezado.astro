@@ -9,13 +9,13 @@ const enlaces = [
   ['mapa', 'nav.mapa'], ['proyecto', 'nav.proyecto'], ['datos', 'nav.datos'], ['avances', 'nav.avances'],
   ['publicaciones', 'nav.publicaciones'], ['equipo', 'nav.equipo'], ['contacto', 'nav.contacto'],
 ] as const;
-const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' ? '' : pagina);
+const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' || pagina === '404' ? '' : pagina);
 ---
 <header class:list={['enc', { oscuro }]}>
   <a class="enc-marca" href={ruta(lang)} aria-label={`Water2Coast, ${t(lang, 'nav.inicio')}`}>
     <Logo oscuro={oscuro} tam={46} id="enc" />
   </a>
-  <nav class="enc-nav" id="nav-principal" aria-label="Principal">
+  <nav class="enc-nav" id="nav-principal" aria-label={t(lang, 'nav.principal')}>
     <ul>
       {enlaces.map(([p, k]) => (
         <li><a href={ruta(lang, p)} aria-current={pagina === p ? 'page' : undefined} class:list={{ mapa: p === 'mapa' }}>{t(lang, k)}</a></li>
@@ -72,6 +72,9 @@ const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' ? '' : pagina);
   });
   // El botón de idioma recuerda la elección.
   document.querySelector<HTMLAnchorElement>('.enc-idioma')?.addEventListener('click', (e) => {
-    try { localStorage.setItem('w2c-idioma', (e.currentTarget as HTMLElement).dataset.idioma!); } catch {}
+    const a = e.currentTarget as HTMLAnchorElement;
+    try { localStorage.setItem('w2c-idioma', a.dataset.idioma!); } catch {}
+    // En el mapa, conservar la vista y la capa al cambiar de idioma.
+    if (location.hash && a.pathname.endsWith('/mapa/')) a.hash = location.hash;
   });
 </script>

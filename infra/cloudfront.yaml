@@ -123,6 +123,8 @@ Resources:
   # desplegar (infra/README.md, paso 1) y fusionar a mano si el bucket ya tiene una.
   PoliticaBucket:
     Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain          # borrar la pila no deja el bucket sin política
+    UpdateReplacePolicy: Retain
     Properties:
       Bucket: !Ref NombreBucket
       PolicyDocument:

@@ -12,7 +12,8 @@ const puerto = Number(process.argv[2] ?? 4401);
 
 createServer((req, res) => {
   datos(req, res, () => {
-    const ruta = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    let ruta;
+    try { ruta = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.statusCode = 400; return res.end(); }
     if (ruta.includes('..')) { res.statusCode = 403; return res.end(); }
     let f = join(DIST, ruta);
     if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
