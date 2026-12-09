@@ -3,8 +3,10 @@ import json
 import shutil
 from pathlib import Path
 from oceanos.catalog import stamp
+from oceanos.escenas import SENSOR_TAG
 from oceanos.web import latest_month, scenes, selected, units, wgs84_bounds
-from .capas import COUNTS, VARIABLES, web_cog
+from .capas import COUNTS, DAILY_VARIABLES, VARIABLES, web_cog
+from .diario import METODO, daily_scenes
 
 
 def layer_names(folder, kind):
@@ -36,11 +38,28 @@ def export_layer(catalog, row, kind, name, month, staging):
             'n_escenas': row['n_escenas'], 'escenas': scenes(catalog, row['id']), 'resumen': None}
 
 
+def export_daily(catalog, config, month, staging, trabajo):
+    """Escenas diarias de un perfil como COG web, con su entrada del manifiesto."""
+    layers = []
+    for zone, sensor, day, folder, escenas in daily_scenes(catalog, config, month, trabajo):
+        for source in sorted(folder.glob('*.tif')):
+            if not selected(source.stem, DAILY_VARIABLES):
+                continue
+            relative = Path(zone, sensor, 'escena_diaria', day, source.name)
+            size = web_cog(source, staging/relative)
+            layers.append({'zona': zone, 'sensor': sensor, 'tipo': 'escena_diaria', 'periodo': day, 'metodo': METODO,
+                           'variable': source.stem, 'unidades': units(source), 'ruta': f'{month}/{relative.as_posix()}',
+                           'bytes': size, 'limites_wgs84': wgs84_bounds(staging/relative), 'n_escenas': len(escenas),
+                           'escenas': escenas, 'resumen': None})
+    return layers
+
+
 def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(), sensors=None):
     """Escribe salida/<mes>/ y salida/ultimo.json; devuelve el manifiesto.
 
     Construye el mes en salida/<mes>.parcial y lo renombra al final; borra los meses anteriores.
-    `configs` (escenas diarias) y los resúmenes llegan en tareas posteriores. `sensors` limita a esos sensores.
+    `configs` (perfiles de OCEANOS) producen las escenas diarias; los resúmenes llegan en otra tarea.
+    `sensors` limita a esos sensores. El trabajo intermedio en UTM va en salida/.trabajo y se borra al terminar.
     """
     month = month or latest_month(catalog, aoi)
     if not month:
@@ -49,8 +68,15 @@ def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(
     staging = salida/(month+'.parcial')
     shutil.rmtree(staging, ignore_errors=True)
     layers = []
-    for row, kind in rows(catalog, aoi, month, method, sensors):
-        layers += [export_layer(catalog, row, kind, name, month, staging) for name in layer_names(catalog.storage/row['carpeta'], kind)]
+    trabajo = salida/'.trabajo'
+    try:
+        for row, kind in rows(catalog, aoi, month, method, sensors):
+            layers += [export_layer(catalog, row, kind, name, month, staging) for name in layer_names(catalog.storage/row['carpeta'], kind)]
+        for config in configs:
+            if not sensors or SENSOR_TAG[config['family']] in sensors:
+                layers += export_daily(catalog, config, month, staging, trabajo)
+    finally:
+        shutil.rmtree(trabajo, ignore_errors=True)
     if not layers:
         shutil.rmtree(staging, ignore_errors=True)
         raise ValueError(f'Sin capas que publicar para {month} con el método {method}')
