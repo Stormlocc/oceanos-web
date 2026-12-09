@@ -1,10 +1,12 @@
 """Línea de comandos: python -m exportador exportar."""
 import argparse
+import os
 import sys
 from pathlib import Path
 from oceanos.catalog import Catalog
 from oceanos.config import PROFILE, profile
 from .exportar import export
+from .subir import upload_web
 
 FAMILIES = {'S2': 'sentinel2', 'Landsat': 'landsat', 'OLCI': 'olci'}
 
@@ -22,6 +24,13 @@ def parser():
     cmd.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta de salida')
     cmd.add_argument('--mes', metavar='AAAA-MM', help='mes a publicar. Por defecto el último con compuesto mensual')
     cmd.add_argument('--sensor', nargs='+', choices=list(FAMILIES), help='sensores a publicar. Por defecto todos')
+    up = commands.add_parser('subir', help='sube la carpeta web al bucket (COG, luego ultimo.json, y borra lo viejo)')
+    up.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
+    up.add_argument('--bucket', default=os.environ.get('OCEANOS_WEB_BUCKET', 'oceanos-web'),
+                    help='bucket del sitio. Por defecto $OCEANOS_WEB_BUCKET o oceanos-web')
+    up.add_argument('--perfil-aws', dest='aws_profile', default=os.environ.get('OCEANOS_AWS_PROFILE', 'oceanos'),
+                    metavar='PERFIL', help='perfil de AWS CLI. Por defecto $OCEANOS_AWS_PROFILE o oceanos')
+    up.add_argument('--region', default=os.environ.get('OCEANOS_AWS_REGION', 'us-east-2'), help='región del bucket')
     return main
 
 
@@ -38,10 +47,17 @@ def exportar(args):
           f"{', '.join(manifest['zonas_sensores'])}")
 
 
+def subir(args):
+    from oceanos.subir import s3_client
+    result = upload_web(args.salida, args.bucket, s3_client(args.aws_profile, args.region))
+    print(f"Subido a {args.bucket}: {result['subidos']} archivos ({size(result['bytes'])}), "
+          f"{result['omitidos']} sin cambios, {result['borrados']} borrados")
+
+
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        exportar(args)
+        {'exportar': exportar, 'subir': subir}[args.command](args)
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1

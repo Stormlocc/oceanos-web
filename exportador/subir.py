@@ -1,0 +1,65 @@
+"""Subida de la carpeta web al bucket: COG inmutables, ultimo.json al final y borrado de lo viejo."""
+import json
+from pathlib import Path
+
+COG_ARGS = {'ContentType': 'image/tiff', 'CacheControl': 'public, max-age=31536000, immutable'}
+MANIFEST_ARGS = {'ContentType': 'application/json; charset=utf-8', 'CacheControl': 'public, max-age=300'}
+DELETE_BATCH = 1000
+
+
+def read_routes(salida):
+    """Rutas de las capas del manifiesto; ValueError si falta ultimo.json o algún archivo."""
+    manifest = Path(salida)/'ultimo.json'
+    if not manifest.is_file():
+        raise ValueError(f'No existe {manifest}: corre primero `python -m exportador exportar`')
+    routes = sorted({layer['ruta'] for layer in json.loads(manifest.read_text())['capas']})
+    missing = [r for r in routes if not (Path(salida)/r).is_file()]
+    if missing:
+        raise ValueError(f'Faltan {len(missing)} archivos del manifiesto en {salida}, p. ej. {missing[0]}')
+    return routes
+
+
+def remote_sizes(client, bucket, prefix):
+    """{clave: tamaño} de los objetos bajo el prefijo, recorriendo todas las páginas."""
+    sizes, token = {}, None
+    while True:
+        args = {'Bucket': bucket, 'Prefix': prefix}
+        if token:
+            args['ContinuationToken'] = token
+        reply = client.list_objects_v2(**args)
+        sizes.update({item['Key']: item['Size'] for item in reply.get('Contents', [])})
+        if not reply.get('IsTruncated'):
+            return sizes
+        token = reply['NextContinuationToken']
+
+
+def delete_keys(client, bucket, keys):
+    """Borra las claves en lotes de 1000."""
+    for start in range(0, len(keys), DELETE_BATCH):
+        batch = keys[start:start+DELETE_BATCH]
+        client.delete_objects(Bucket=bucket, Delete={'Objects': [{'Key': k} for k in batch], 'Quiet': True})
+
+
+def upload_web(salida, bucket, client, prefix='datos/'):
+    """Sube los COG, luego ultimo.json y al final borra lo que ya no está en local."""
+    salida = Path(salida)
+    routes = read_routes(salida)
+    remote = remote_sizes(client, bucket, prefix)
+    result = {'subidos': 0, 'omitidos': 0, 'borrados': 0, 'bytes': 0}
+    for route in routes:
+        path, key = salida/route, prefix+route
+        if remote.get(key) == path.stat().st_size:
+            result['omitidos'] += 1
+            continue
+        client.upload_file(str(path), bucket, key, ExtraArgs=COG_ARGS)
+        result['subidos'] += 1
+        result['bytes'] += path.stat().st_size
+    manifest = salida/'ultimo.json'
+    client.upload_file(str(manifest), bucket, prefix+'ultimo.json', ExtraArgs=MANIFEST_ARGS)
+    result['subidos'] += 1
+    result['bytes'] += manifest.stat().st_size
+    local = {prefix+route for route in routes} | {prefix+'ultimo.json'}
+    old = sorted(set(remote)-local)
+    delete_keys(client, bucket, old)
+    result['borrados'] = len(old)
+    return result
