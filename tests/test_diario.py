@@ -34,6 +34,14 @@ class DailyTests(StorageCase):
         self.assertEqual(set(np.unique(values[np.isfinite(values)]).tolist()), {10.0, 20.0})
         self.assertFalse((self.out/'.trabajo').exists())
 
+    def test_units_come_from_the_day_scenes(self):
+        for path in self.storage.glob('superimagen/escenas/*/S2/*/chl_oc3.tif'):    # solo las escenas llevan `unidades`
+            ds = gdal.OpenEx(str(path), gdal.OF_UPDATE, open_options=['IGNORE_COG_LAYOUT_BREAK=YES'])
+            ds.SetMetadataItem('unidades', 'mg m-3'); ds = None
+        manifest = export(self.cat, 'water2coast_v1', self.out, configs=[self.config])
+        chl = {l['tipo']: l['unidades'] for l in manifest['capas'] if l['variable'] == 'chl_oc3'}
+        self.assertEqual(chl, {'escena_diaria': 'mg m-3', 'mensual': 'mg m-3'})
+
     def test_utm_daily_array_cirrus_pixel_and_no_zeros(self):
         trabajo = Path(self.temp.name)/'trabajo'
         (zone, sensor, day, folder, escenas), = daily_scenes(self.cat, self.config, '2025-12', trabajo)

@@ -27,14 +27,35 @@ def rows(catalog, aoi, month, method, sensors):
     return [(r, kind) for r, kind in both if not sensors or r['sensor'] in sensors]
 
 
-def layer_entry(catalog_row, kind, name, source, relative, month, staging, resumen):
+def member_products(catalog, composite):
+    """Productos de escena que entraron en un compuesto."""
+    return [dict(r) for r in catalog.db.execute(
+        'SELECT p.* FROM compuesto_escenas c JOIN productos_escena p ON p.id=c.producto WHERE c.compuesto=? '
+        'ORDER BY p.id', (composite,))]
+
+
+def layer_units(catalog, products, name, source):
+    """Unidades de una variable: las de la primera escena miembro que la lleva, si no las del propio archivo, si no ''.
+
+    Los compuestos de OCEANOS no guardan el metadato `unidades`; solo los COG de escena.
+    """
+    for product in products:
+        path = catalog.storage/product['carpeta']/(name+'.tif') if product['carpeta'] else None
+        found = units(path) if path and path.is_file() else ''
+        if found:
+            return found
+    return units(source)
+
+
+def layer_entry(catalog_row, kind, name, source, relative, month, staging, resumen, unidades=None):
     """Escribe `source` como COG web en staging/relative y devuelve su entrada del manifiesto.
 
     `catalog_row` aporta zona, sensor, periodo, método, n_escenas y escenas ya resueltos.
     """
     size = web_cog(source, staging/relative)
     return {'zona': catalog_row['zona'], 'sensor': catalog_row['sensor'], 'tipo': kind, 'periodo': catalog_row['periodo'],
-            'metodo': catalog_row['metodo'], 'variable': name, 'unidades': units(source),
+            'metodo': catalog_row['metodo'], 'variable': name,
+            'unidades': units(source) if unidades is None else unidades,
             'ruta': f'{month}/{relative.as_posix()}', 'bytes': size, 'limites_wgs84': wgs84_bounds(staging/relative),
             'n_escenas': catalog_row['n_escenas'], 'escenas': catalog_row['escenas'], 'resumen': resumen}
 
@@ -46,7 +67,9 @@ def export_layer(catalog, row, kind, name, month, staging):
     relative = Path(*parts)/(name+'.tif')
     info = {'zona': row['zona'], 'sensor': row['sensor'], 'periodo': row['periodo'], 'metodo': row['metodo'],
             'n_escenas': row['n_escenas'], 'escenas': scenes(catalog, row['id'])}
-    return layer_entry(info, kind, name, folder/(name+'.tif'), relative, month, staging, summary(folder/(name+'.tif')))
+    source = folder/(name+'.tif')
+    unidades = layer_units(catalog, member_products(catalog, row['id']), name, source)
+    return layer_entry(info, kind, name, source, relative, month, staging, summary(source), unidades)
 
 
 def export_daily(catalog, config, month, staging, trabajo):
@@ -54,15 +77,17 @@ def export_daily(catalog, config, month, staging, trabajo):
 
     El resumen sale del archivo UTM de trabajo; una capa sin ningún píxel válido no se publica.
     """
-    layers = []
+    layers, aoi = [], config['aoi']['id']
     for zone, sensor, day, folder, escenas in daily_scenes(catalog, config, month, trabajo):
+        products = [p for p in catalog.products(aoi, zone, sensor, day, day) if p['escena'] in escenas]
         info = {'zona': zone, 'sensor': sensor, 'periodo': day, 'metodo': METODO, 'n_escenas': len(escenas),
                 'escenas': escenas}
         for source in sorted(folder.glob('*.tif')):
             resumen = summary(source) if selected(source.stem, DAILY_VARIABLES) else None
             if resumen:
                 relative = Path(zone, sensor, 'escena_diaria', day, source.name)
-                layers.append(layer_entry(info, 'escena_diaria', source.stem, source, relative, month, staging, resumen))
+                unidades = layer_units(catalog, products, source.stem, source)
+                layers.append(layer_entry(info, 'escena_diaria', source.stem, source, relative, month, staging, resumen, unidades))
     return layers
 
 

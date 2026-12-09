@@ -27,9 +27,14 @@ class ExportarTests(unittest.TestCase):
         self.storage = self.cat.storage
         self.out = Path(self.temp.name)/'web'
         self.cat.upsert_scene({'provider': 'CDSE', 'product': SCENE, 'format': 'SAFE', 'identity': scene_identity(SCENE)})
-        product = self.cat.record_product(SCENE, 'fajardo_culebra', AOI, estado='OK', sensor='S2', fecha='2026-09-20')
+        scene_dir = Path('superimagen')/'escenas'/'fajardo_culebra'/'S2'/'2026-09-20_T20QKF'
         self.values = np.random.default_rng(1).random((600, 600)).astype(np.float32)
         self.values[:100] = np.nan
+        (self.storage/scene_dir).mkdir(parents=True)
+        for name, unit in (('chl_oc3', 'mg m-3'), ('fai', 'adim')):    # solo las escenas llevan `unidades`
+            write_cog(self.storage/scene_dir/(name+'.tif'), [self.values], GRID, metadata={'unidades': unit})
+        product = self.cat.record_product(SCENE, 'fajardo_culebra', AOI, estado='OK', sensor='S2', fecha='2026-09-20',
+                                          carpeta=str(scene_dir), variables=['chl_oc3.tif', 'fai.tif'])
         for kind, period, method, names in (('mensual', '2026-09', 'media_ponderada', ['chl_oc3', 'Rrs_443', 'peso_total']),
                                             ('mensual', '2026-08', 'media_ponderada', ['chl_oc3']),
                                             ('mensual', '2026-09', 'mejor_pixel', ['chl_oc3']),
@@ -38,7 +43,7 @@ class ExportarTests(unittest.TestCase):
                       else Path('superimagen')/'sargazo'/'fajardo_culebra'/'S2'/'diario'/period)
             for name in names:
                 (self.storage/folder).mkdir(parents=True, exist_ok=True)
-                write_cog(self.storage/folder/(name+'.tif'), [self.values], GRID, metadata={'unidades': 'mg m-3'})
+                write_cog(self.storage/folder/(name+'.tif'), [self.values], GRID)
             if kind == 'mensual':
                 write_cog(self.storage/folder/'n_observaciones.tif', [np.full((600, 600), 3, np.int16)], GRID,
                           data_type=gdal.GDT_Int16, nodata=0)
@@ -67,6 +72,19 @@ class ExportarTests(unittest.TestCase):
         self.assertTrue(np.isin(valid, self.values[np.isfinite(self.values)]).all())   # NEAREST: valor real de OCEANOS
         origin = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen'))).ReadAsArray()
         self.assertEqual(set(np.unique(origin[origin != 0]).tolist()), {7})
+
+    def test_units_come_from_member_scene_files(self):
+        manifest = export(self.cat, AOI, self.out)
+        units = {(l['tipo'], l['variable']): l['unidades'] for l in manifest['capas']}
+        self.assertEqual(units, {('mensual', 'chl_oc3'): 'mg m-3', ('mensual', 'n_observaciones'): '',
+                                 ('sargazo_diario', 'fai'): 'adim', ('sargazo_diario', 'escena_origen'): ''})
+
+    def test_units_fall_back_to_composite_metadata(self):
+        (self.storage/'superimagen'/'escenas'/'fajardo_culebra'/'S2'/'2026-09-20_T20QKF'/'chl_oc3.tif').unlink()
+        mensual = self.storage/'superimagen'/'calidad_agua'/'fajardo_culebra'/'S2'/'mensual'/'2026-09'/'media_ponderada'
+        write_cog(mensual/'chl_oc3.tif', [self.values], GRID, metadata={'unidades': 'propia'})
+        manifest = export(self.cat, AOI, self.out)
+        self.assertEqual(next(l for l in manifest['capas'] if l['variable'] == 'chl_oc3')['unidades'], 'propia')
 
     def test_layer_summaries_and_days(self):
         manifest = export(self.cat, AOI, self.out)
