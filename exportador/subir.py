@@ -34,10 +34,13 @@ def remote_sizes(client, bucket, prefix):
 
 
 def delete_keys(client, bucket, keys):
-    """Borra las claves en lotes de 1000."""
+    """Borra las claves en lotes de 1000; devuelve los errores (clave, código) que S3 reporta sin lanzar."""
+    errors = []
     for start in range(0, len(keys), DELETE_BATCH):
         batch = keys[start:start+DELETE_BATCH]
-        client.delete_objects(Bucket=bucket, Delete={'Objects': [{'Key': k} for k in batch], 'Quiet': True})
+        reply = client.delete_objects(Bucket=bucket, Delete={'Objects': [{'Key': k} for k in batch], 'Quiet': True})
+        errors += [(e['Key'], e.get('Code', '?')) for e in (reply or {}).get('Errors', [])]
+    return errors
 
 
 def upload_web(salida, bucket, client, prefix='datos/'):
@@ -60,6 +63,10 @@ def upload_web(salida, bucket, client, prefix='datos/'):
     result['bytes'] += manifest.stat().st_size
     local = {prefix+route for route in routes} | {prefix+'ultimo.json'}
     old = sorted(set(remote)-local)
-    delete_keys(client, bucket, old)
+    errors = delete_keys(client, bucket, old)
+    if errors:
+        detail = ', '.join(f'{key} ({code})' for key, code in errors[:10])
+        raise RuntimeError(f'No se pudieron borrar {len(errors)} de {len(old)} objetos viejos '
+                           f'(el mes nuevo y ultimo.json ya están subidos): {detail}')
     result['borrados'] = len(old)
     return result

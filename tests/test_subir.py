@@ -19,6 +19,7 @@ class FakeS3:
         self.page = page
         self.log = []
         self.extra = {}
+        self.delete_errors = {}
 
     def upload_file(self, path, bucket, key, ExtraArgs=None, Config=None):
         self.log.append(('put', key))
@@ -35,9 +36,15 @@ class FakeS3:
         return reply
 
     def delete_objects(self, Bucket, Delete):
+        errors = []
         for item in Delete['Objects']:
-            self.log.append(('delete', item['Key']))
-            self.objects.pop(item['Key'], None)
+            key = item['Key']
+            if key in self.delete_errors:
+                errors.append({'Key': key, 'Code': self.delete_errors[key], 'Message': 'fallo'})
+                continue
+            self.log.append(('delete', key))
+            self.objects.pop(key, None)
+        return {'Errors': errors} if errors else {}
 
 
 class SubirTest(unittest.TestCase):
@@ -94,8 +101,11 @@ class SubirTest(unittest.TestCase):
         s3 = FakeS3(old, page=1000)
         batches = []
         original = s3.delete_objects
-        s3.delete_objects = lambda Bucket, Delete: (batches.append(len(Delete['Objects'])),
-                                                    original(Bucket=Bucket, Delete=Delete))
+
+        def counting(Bucket, Delete):
+            batches.append(len(Delete['Objects']))
+            return original(Bucket=Bucket, Delete=Delete)
+        s3.delete_objects = counting
         result = upload_web(self.out, 'oceanos-web', s3)
         self.assertEqual(result['borrados'], 2500)
         self.assertEqual(batches, [1000, 1000, 500])
@@ -105,3 +115,14 @@ class SubirTest(unittest.TestCase):
         s3 = FakeS3({'otro/archivo.txt': 1})
         upload_web(self.out, 'oceanos-web', s3)
         self.assertIn('otro/archivo.txt', s3.objects)
+
+    def test_delete_errors_raise_after_all_batches(self):
+        old = {f'datos/2026-08/{i:04d}.tif': 1 for i in range(1500)}
+        s3 = FakeS3(old)
+        s3.delete_errors['datos/2026-08/0003.tif'] = 'AccessDenied'
+        with self.assertRaises(RuntimeError) as ctx:
+            upload_web(self.out, 'oceanos-web', s3)
+        self.assertIn('datos/2026-08/0003.tif', str(ctx.exception))
+        self.assertIn('AccessDenied', str(ctx.exception))
+        self.assertIn(('put', 'datos/ultimo.json'), s3.log)
+        self.assertNotIn('datos/2026-08/1499.tif', s3.objects)
