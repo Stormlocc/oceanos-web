@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,300..900&display=swap" rel="stylesheet">
+<style>
+  :root { --papel:#E2EBEC; --tinta:#1B2A2C; --hondo:#124B52; --turq:#3CCFC4; --clara:#A6F2E6; --medio:#139AA0; --oro:#E3B65A; --base:#61949B }
+  * { box-sizing:border-box; margin:0 }
+  body { width:1440px; height:900px; overflow:hidden; background:var(--papel); color:var(--tinta); font-family:'Anybody',sans-serif; font-variation-settings:'wdth' 100; position:relative }
+  .grano { position:absolute; inset:0; pointer-events:none; mix-blend-mode:multiply; opacity:.35 }
+  header { position:absolute; top:28px; left:48px; right:48px; display:flex; align-items:center; gap:34px; font-size:17px; font-weight:600; z-index:5 }
+  header .marca { font-weight:900; font-size:24px; font-variation-settings:'wdth' 120; margin-right:auto; display:flex; align-items:center; gap:10px }
+  header a { color:var(--tinta); text-decoration:none }
+  header .idioma { border:2.5px solid var(--tinta); padding:4px 10px; border-radius:2px; font-weight:800 }
+  .lamina { position:absolute; left:0; top:0; width:960px; height:900px }
+  .lamina svg { position:absolute; inset:0 }
+  
+  h1 { position:absolute; left:48px; top:96px; font-size:138px; line-height:.82; font-weight:900; font-variation-settings:'wdth' 62; letter-spacing:-2px; color:var(--tinta); z-index:4; text-transform:uppercase }
+  h1 span { display:block }
+  h1 .ancho { font-variation-settings:'wdth' 150; font-size:96px; letter-spacing:0 }
+  .fecha { position:absolute; left:52px; top:410px; z-index:4; font-size:30px; font-weight:800; font-variation-settings:'wdth' 140; background:var(--oro); padding:6px 14px; transform:rotate(-2deg) }
+  .boleto { position:absolute; right:48px; top:120px; width:400px; z-index:4 }
+  .boleto p.lead { font-size:23px; line-height:1.28; font-weight:500; margin-bottom:26px }
+  .boleto h2 { font-size:34px; font-weight:900; font-variation-settings:'wdth' 75; text-transform:uppercase; margin-bottom:12px }
+  .zonas { display:grid; grid-template-columns:1fr 1fr; gap:0; border:3px solid var(--tinta) }
+  .zonas button { all:unset; padding:16px 14px; font-size:22px; font-weight:800; font-variation-settings:'wdth' 85; border:1.5px solid var(--tinta); cursor:pointer; line-height:1.05 }
+  .zonas button.on { background:var(--tinta); color:var(--clara) }
+  .ir { display:block; margin-top:16px; background:var(--hondo); color:var(--papel); font-size:34px; font-weight:900; font-variation-settings:'wdth' 110; padding:18px 22px; text-transform:uppercase; text-decoration:none }
+  .tintas { position:absolute; right:48px; bottom:48px; width:400px; z-index:4 }
+  .tintas h3 { font-size:24px; font-weight:800; margin-bottom:10px }
+  .tintas .fila { display:grid; grid-template-columns:repeat(5,1fr); gap:6px }
+  .tintas .t { height:62px; position:relative; opacity:.28 }
+  .tintas .t.on { opacity:1; outline:3px solid var(--tinta); outline-offset:3px }
+  .tintas .nom { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; font-size:15px; font-weight:700; margin-top:8px }
+  .pie { position:absolute; left:48px; bottom:34px; color:#E2EBEC; font-size:16px; font-weight:600; z-index:4; font-variation-settings:'wdth' 90 }
+  /* tiraje: las capas entran en registro */
+  .capa { animation: registro 1.6s cubic-bezier(.2,.7,.2,1) both }
+  .c2 { animation-delay:.25s } .c3 { animation-delay:.5s } .c4 { animation-delay:.75s } .c5 { animation-delay:1s }
+  @keyframes registro { from { opacity:0; transform:translate(14px,-10px) } to { opacity:1; transform:translate(0,0) } }
+  @media (prefers-reduced-motion: reduce) { .capa { animation:none } }
+</style></head>
+<body>
+<svg class="grano" width="1440" height="900"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .16  0 0 0 0 .17  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+
+<header>
+  <div class="marca">
+    <svg width="40" height="36" viewBox="-6 -6 64 58"><path d="M40 8 A20 20 0 1 0 40 40" fill="none" stroke="#1B2A2C" stroke-width="2.4"/><path transform="translate(2.5 11.5) scale(.92)" d="M4 13.5 C6 16 8.5 21 12 21.8 C15 22.4 17 17 20 15.6 C22 14.8 23.4 16 22.6 17.3 C24.5 19.5 26 22.4 29 22.6 C32.5 22.8 34 15 38.5 12.6 C42.5 10.6 45.2 14 43.3 16.6 C42 18.2 39.8 17.6 40.4 16 C38 16.8 36.5 21 34 24 C32 26.4 30.5 26.8 28.6 26.7 C25 26.4 23.2 22.5 20.8 20.8 C18.8 22 16 26 12 25.6 C8.5 25.2 6 19 4 13.5 Z" fill="#61949B"/><path d="M4 13.5 C6 16 8.5 21 12 21.8 C15 22.4 17 17 20 15.6 C22 14.8 23.4 16 22.6 17.3 C24.5 19.5 26 22.4 29 22.6 C32.5 22.8 34 15 38.5 12.6 C42.5 10.6 45.2 14 43.3 16.6 C42 18.2 39.8 17.6 40.4 16 C38 16.8 36.5 21 34 24 C32 26.4 30.5 26.8 28.6 26.7 C25 26.4 23.2 22.5 20.8 20.8 C18.8 22 16 26 12 25.6 C8.5 25.2 6 19 4 13.5 Z" fill="#3CCFC4"/></svg>
+    Water2Coast
+  </div>
+  <a>El mapa</a><a>Proyecto</a><a>Datos y métodos</a><a>Avances</a><a>Equipo</a><a>Contacto</a><span class="idioma">ES / EN</span>
+</header>
+
+<div class="lamina">
+  <svg width="960" height="900" viewBox="0 0 960 900">
+    <defs><pattern id="mt" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.7" fill="#E2EBEC" opacity=".25"/></pattern></defs>
+    <!-- mar: cinco tintas, de la orilla turbia al mar claro -->
+    <path class="capa c1" d="M0 610 H960 V900 H0Z" fill="#124B52"/>
+    <path class="capa c2" d="M0 610 H960 V760 C860 780 760 750 660 776 C540 806 440 770 330 790 C220 810 120 780 0 800Z" fill="#139AA0"/>
+    <path class="capa c3" d="M0 610 H960 V690 C880 710 800 690 720 712 C620 740 540 700 440 716 C320 736 200 700 0 724Z" fill="#3CCFC4"/>
+    <path class="capa c4" d="M330 606 C350 640 330 676 372 704 C410 728 500 716 520 680 C540 646 500 626 494 606Z" fill="#C9C27A"/>
+    <path class="capa c4" d="M370 606 C380 628 372 650 400 664 C426 676 466 668 474 644 C480 628 466 616 462 606Z" fill="#B8862F"/>
+    <path class="capa c4" d="M690 606 C700 626 696 642 720 652 C744 660 770 648 764 626 C760 614 748 608 740 606Z" fill="#C9C27A"/>
+    <!-- registro corrido: contorno de la costa impreso con 4 px de desfase -->
+    <path d="M0 612 C120 596 200 620 280 606 C320 600 360 614 420 608 C500 600 560 616 640 604 C720 594 820 614 960 602" stroke="#1B2A2C" stroke-width="3" fill="none" transform="translate(4,3)" opacity=".7"/>
+    <!-- tierra: sierra y llano -->
+    <path class="capa c5" d="M0 520 C90 500 170 512 250 486 C330 460 390 420 470 438 C560 458 610 492 700 484 C800 476 880 500 960 494 V604 C820 614 720 594 640 604 C560 616 500 600 420 608 C360 614 320 600 280 606 C200 620 120 596 0 612Z" fill="#2D4548"/>
+    <path class="capa c5" d="M470 438 C462 480 436 510 446 548 C452 576 420 590 432 608" stroke="#3CCFC4" stroke-width="6" fill="none"/>
+    <path d="M0 800 H960 V900 H0Z" fill="url(#mt)"/>
+  </svg>
+</div>
+
+<h1><span>¿Cómo está</span><span class="ancho">el agua</span><span>de tu costa?</span></h1>
+<div class="fecha">Enero 2026</div>
+
+<div class="boleto">
+  <p class="lead">Tres satélites miran cada mes la turbidez, la clorofila, la luz y el sargazo en cuatro costas de Puerto Rico. Elige la tuya.</p>
+  <h2>Tu costa</h2>
+  <div class="zonas">
+    <button>Mayagüez<br>Cabo Rojo</button><button>La Parguera<br>Guánica</button>
+    <button class="on">Ponce<br>Guayanilla</button><button>Fajardo<br>Culebra</button>
+  </div>
+  <a class="ir">Ver Ponce en el mapa</a>
+</div>
+
+<div class="tintas">
+  <h3>Ponce este mes: agua clara</h3>
+  <div class="fila">
+    <div class="t" style="background:#124B52"></div><div class="t on" style="background:#139AA0"></div><div class="t" style="background:#3CCFC4"></div><div class="t" style="background:#C9C27A"></div><div class="t" style="background:#B8862F"></div>
+  </div>
+  <div class="nom"><span>Muy clara</span><span>Clara</span><span>Algo turbia</span><span>Turbia</span><span>Muy turbia</span></div>
+</div>
+
+<div class="pie">Serie calidad del agua, lámina de enero 2026. Datos de ejemplo.</div>
+</body></html>

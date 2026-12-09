@@ -1,0 +1,13 @@
+# Herramientas de diseño locales
+.superpowers/
+.impeccable/sketches/*.tmp
+# Datos locales (copia de trabajo del storage; no se versiona)
+datos-locales/
+# Node / Astro
+node_modules/
+dist/
+.astro/
+# Entorno
+.env
+.env.*
+*:Zone.Identifier
