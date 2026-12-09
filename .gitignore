@@ -11,3 +11,5 @@ dist/
 .env
 .env.*
 *:Zone.Identifier
+# Python
+__pycache__/
