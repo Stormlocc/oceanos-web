@@ -1,39 +1,45 @@
-# Despliegue de Water2Coast (preparado, no aplicado)
+# Despliegue de Water2Coast
 
-Todo vive en el bucket existente `oceanos-web` (cuenta del perfil `oceanos`, us-east-2):
+Todo vive en el bucket `oceanos-web` (cuenta del perfil `oceanos`, us-east-2), que crea la propia pila:
 
 | Prefijo | Qué contiene | Quién lo sube |
 |---|---|---|
-| `datos/` | `ultimo.json` y los COG del mes | `python -m exportador subir` |
+| `datos/` | `ultimo.json`, los COG y las vistas del mes | `python -m exportador subir` |
 | `sitio/` | el sitio compilado (`dist/`) | `scripts/desplegar.sh` |
 
 Una sola distribución de CloudFront sirve ambos prefijos desde el mismo dominio. Por eso el sitio
 se compila con la URL de datos por defecto (`/datos/`) y no necesita `PUBLIC_DATOS_URL`. El bucket
 sigue privado; solo CloudFront lo lee, mediante Origin Access Control.
 
+## Estado (09-12-2026)
+
+- **Bucket `oceanos-web`:** creado el 09-12-2026. Es privado (sin acceso público), está cifrado con AES256, rechaza
+  conexiones sin HTTPS y queda fuera de la pila.
+- **Datos de septiembre:** subidos con `python -m exportador subir`.
+- **CloudFront: bloqueado.** AWS rechazó crear la distribución con este mensaje: "Your account must be verified before
+  you can add new CloudFront resources". Hay que abrir un caso en AWS Support (cuenta 811597948516) y pegar ese
+  mensaje. Mientras no se resuelva, el sitio no tiene dirección pública.
+
+La plantilla ya no crea el bucket por defecto (`CrearBucket=no`). Para una cuenta nueva:
+`--parameter-overrides CrearBucket=si`.
+
 ## Pasos (en orden, cada uno con aprobación)
 
 0. Iniciar sesión: `aws login --profile oceanos` (o `aws sso login --profile oceanos`).
-1. **Revisar la política actual del bucket.** La plantilla define una política nueva que
-   **reemplaza** la existente:
-   ```bash
-   aws s3api get-bucket-policy --bucket oceanos-web --profile oceanos
-   ```
-   Si devuelve una política, hay que fusionar sus declaraciones en `PoliticaBucket` antes de seguir.
-2. Crear la pila (unos 5 minutos):
+1. Crear la pila: CloudFront y la política del bucket (y el bucket si `CrearBucket=si`). Tarda unos 5 minutos:
    ```bash
    aws cloudformation deploy --profile oceanos --region us-east-2 \
      --stack-name w2c-sitio --template-file infra/cloudfront.yaml
    aws cloudformation describe-stacks --stack-name w2c-sitio --profile oceanos --region us-east-2 \
      --query "Stacks[0].Outputs"
    ```
-3. Subir los datos del mes (lo hace el exportador; ver `exportador/README.md`).
-4. Publicar el sitio. Primero simular y después aplicar:
+2. Subir los datos del mes (lo hace el exportador; ver `exportador/README.md`).
+3. Publicar el sitio. Primero simular y después aplicar:
    ```bash
    scripts/desplegar.sh            # solo muestra lo que cambiaría
    scripts/desplegar.sh --aplicar  # sube e invalida la caché del HTML
    ```
-5. Comprobar `https://<dominio>/es/mapa/` y una petición de rango:
+4. Comprobar `https://<dominio>/es/mapa/` y una petición de rango:
    `curl -r 0-99 -I https://<dominio>/datos/ultimo.json`, que debe responder `206`.
 
 ## Decisiones

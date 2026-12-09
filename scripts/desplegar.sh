@@ -41,7 +41,11 @@ if (( ! APLICAR )); then
 fi
 
 DIST_ID="${DISTRIBUCION:-$(aws_ cloudformation describe-stacks --stack-name "$PILA" \
-  --query "Stacks[0].Outputs[?OutputKey=='IdDistribucion'].OutputValue" --output text)}"
+  --query "Stacks[0].Outputs[?OutputKey=='IdDistribucion'].OutputValue" --output text 2>/dev/null || true)}"
+if [[ -z "$DIST_ID" || "$DIST_ID" == "None" ]]; then
+  echo "Subido a $DESTINO. Todavía no hay CloudFront (pila $PILA): no hay caché que invalidar."
+  exit 0
+fi
 echo "» Invalidando la caché de $DIST_ID (solo HTML; /datos/ no se toca)"
 aws_ cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/" "/index.html" "/404.html" "/es/*" "/en/*" \
   --query "Invalidation.Id" --output text

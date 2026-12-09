@@ -1,21 +1,52 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
-  Water2Coast: una distribución de CloudFront delante del bucket oceanos-web.
+  Water2Coast: el bucket oceanos-web y una distribución de CloudFront delante.
   El sitio estático vive en s3://BUCKET/sitio/ y los datos de OCEANOS
-  (ultimo.json y COG) en s3://BUCKET/datos/. El bucket sigue privado: solo
-  CloudFront lo lee, con Origin Access Control.
+  (ultimo.json, COG y vistas) en s3://BUCKET/datos/. El bucket es privado: solo
+  CloudFront lo lee, con Origin Access Control. Se despliega en la región del bucket.
 
 Parameters:
   NombreBucket:
     Type: String
     Default: oceanos-web
-    Description: Bucket existente con los prefijos sitio/ y datos/.
-  RegionBucket:
+    Description: Bucket con los prefijos sitio/ y datos/.
+  CrearBucket:
     Type: String
-    Default: us-east-2
-    Description: Región del bucket.
+    Default: 'no'
+    AllowedValues: ['si', 'no']
+    Description: >-
+      'si' crea el bucket con la pila. 'no' (por defecto) usa el que ya existe: oceanos-web se creó el
+      09-12-2026 (privado, cifrado, sin acceso público) y se conserva fuera de la pila.
+
+Conditions:
+  ConBucket: !Equals [!Ref CrearBucket, 'si']
 
 Resources:
+  # Privado, cifrado y conservado aunque se borre la pila (los datos no se pierden).
+  Bucket:
+    Type: AWS::S3::Bucket
+    Condition: ConBucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref NombreBucket
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - Id: subidas-incompletas
+            Status: Enabled
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 }
+      Tags:
+        - { Key: proyecto, Value: water2coast }
+
   AccesoOrigen:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
@@ -79,12 +110,12 @@ Resources:
         DefaultRootObject: index.html
         Origins:
           - Id: sitio
-            DomainName: !Sub '${NombreBucket}.s3.${RegionBucket}.amazonaws.com'
+            DomainName: !Sub '${NombreBucket}.s3.${AWS::Region}.amazonaws.com'
             OriginPath: /sitio
             OriginAccessControlId: !GetAtt AccesoOrigen.Id
             S3OriginConfig: { OriginAccessIdentity: '' }
           - Id: datos
-            DomainName: !Sub '${NombreBucket}.s3.${RegionBucket}.amazonaws.com'
+            DomainName: !Sub '${NombreBucket}.s3.${AWS::Region}.amazonaws.com'
             OriginAccessControlId: !GetAtt AccesoOrigen.Id
             S3OriginConfig: { OriginAccessIdentity: '' }
         DefaultCacheBehavior:
@@ -119,8 +150,6 @@ Resources:
             ResponsePagePath: /404.html
             ErrorCachingMinTTL: 60
 
-  # OJO: una política de bucket reemplaza la que ya exista. Revisar antes de
-  # desplegar (infra/README.md, paso 1) y fusionar a mano si el bucket ya tiene una.
   PoliticaBucket:
     Type: AWS::S3::BucketPolicy
     DeletionPolicy: Retain          # borrar la pila no deja el bucket sin política
@@ -140,11 +169,23 @@ Resources:
             Condition:
               StringEquals:
                 AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribucion}'
+          - Sid: SoloHttps
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !Sub 'arn:aws:s3:::${NombreBucket}'
+              - !Sub 'arn:aws:s3:::${NombreBucket}/*'
+            Condition:
+              Bool: { 'aws:SecureTransport': 'false' }
 
 Outputs:
   Dominio:
     Description: Dirección pública del sitio
     Value: !Sub 'https://${Distribucion.DomainName}/'
+  Bucket:
+    Description: Bucket del sitio y los datos
+    Value: !Ref NombreBucket
   IdDistribucion:
     Description: Para invalidar la caché tras publicar (scripts/desplegar.sh)
     Value: !Ref Distribucion
