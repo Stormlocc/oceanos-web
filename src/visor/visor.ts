@@ -135,6 +135,20 @@ function ponerDatos(map: MapaML, capa: Capa | null, estilo: Estilo | null) {
   cuandoListo(map, aplicar);
 }
 
+/** Tiñe el estilo oscuro de OpenFreeMap con la familia teal del sitio (agua honda, tierra un escalón más clara). */
+function tenir(map: MapaML) {
+  for (const l of map.getStyle().layers) {
+    if (PROPIAS.includes(l.id) || l.id === 'datos') continue;
+    const id = l.id.toLowerCase();
+    try {
+      if (l.type === 'background') map.setPaintProperty(l.id, 'background-color', '#0B2629');
+      else if (l.type === 'fill') map.setPaintProperty(l.id, 'fill-color', /water|ocean|sea/.test(id) ? '#041A1D' : '#0D2C30');
+      else if (l.type === 'line') map.setPaintProperty(l.id, 'line-color', /water|river|stream/.test(id) ? '#0A3A40' : /boundary|admin/.test(id) ? '#3E7F86' : '#1D4A50');
+      else if (l.type === 'symbol' && l.layout && 'text-field' in l.layout) { map.setPaintProperty(l.id, 'text-color', '#8FCFC8'); map.setPaintProperty(l.id, 'text-halo-color', '#041A1D'); }
+    } catch { /* capa sin esa propiedad */ }
+  }
+}
+
 function crearMapa(id: string, interactivo = true): MapaML {
   const z = zonaPorId(estado.zona)!;
   const map = new maplibregl.Map({
@@ -147,6 +161,7 @@ function crearMapa(id: string, interactivo = true): MapaML {
   map.on('style.load', () => {
     for (const s of ['zona', 'dibujo', 'pixel']) if (!map.getSource(s)) map.addSource(s, { type: 'geojson', data: geojsonVacio });
     for (const l of capasPropias()) if (!map.getLayer(l.id)) map.addLayer(l);
+    if (estado.base === 'oscuro') tenir(map);
     estiloListo.set(map, true);
     const f = pendiente.get(map); pendiente.delete(map); f?.();
   });
@@ -374,7 +389,8 @@ async function mostrarPixel(lon: number, lat: number, x: number, y: number) {
   const capa = capaActual();
   (mapa.getSource('pixel') as maplibregl.GeoJSONSource).setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } });
   const def = familiaDef(estado.familia);
-  const cab = `<div class="f-cab"><span>${esc(def.nombre[lang])}<br><span class="mono">${esc(coordTxt(lon, lat))}</span></span><button class="f-cerrar" data-cerrar aria-label="${esc(tt('mapa.cerrar'))}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cerrar"/></svg></button></div>`;
+  const periodo = `${sensorTxt(estado.sensor)}, ${estado.dia ? diaNombre(estado.dia) : mesNombre(m.mes)}`;
+  const cab = `<div class="f-cab"><span>${esc(def.nombre[lang])}<br><span class="mono">${esc(periodo)}</span><br><span class="mono">${esc(coordTxt(lon, lat))}</span></span><button class="f-cerrar" data-cerrar aria-label="${esc(tt('mapa.cerrar'))}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cerrar"/></svg></button></div>`;
   el.innerHTML = `${cab}<p class="f-txt">${esc(tt('area.calculando'))}</p>`;
   el.hidden = false; ubicarFlotante(el, x, y);
   if (!capa) { el.innerHTML = `${cab}<p class="f-txt">${esc(tt('mapa.sin_capa'))}</p>`; return; }
@@ -412,7 +428,7 @@ async function mostrarPixel(lon: number, lat: number, x: number, y: number) {
     }));
     if (yo !== consulta) return;
     if (filas.length) {
-      partes.push(`<p class="f-txt" style="margin-top:10px">${esc(tt('pixel.otros'))}</p><ul class="f-lista">${filas.map((f) => `<li><span>${esc(sensorTxt(f.s))}</span><span class="mono">${f.val === null ? '—' : esc(cifra(f.val, lang))}</span></li>`).join('')}</ul>`);
+      partes.push(`<p class="f-txt" style="margin-top:10px">${esc(tt('pixel.otros'))}</p><ul class="f-lista">${filas.map((f) => `<li><span>${esc(sensorTxt(f.s))}</span><span class="mono">${f.val === null ? '—' : esc(`${cifra(f.val, lang)} ${def.unidad}`.trim())}</span></li>`).join('')}</ul>`);
       copia += '\n' + filas.map((f) => `${sensorTxt(f.s)}: ${f.val === null ? '—' : cifra(f.val, lang)}`).join('\n');
     }
     // Linaje: observación principal y escenas del mes o del día.
@@ -463,7 +479,7 @@ async function cerrarArea() {
   pintarDibujo(true);
   const el = $('[data-area]');
   const capa = capaPara(m, { zona: estado.zona, sensor: estado.sensor, familia: estado.familia, variable: estado.variable, dia: estado.dia });
-  const cab = `<div class="f-cab"><span>${esc(tt('area.titulo'))}</span><button class="f-cerrar" data-cerrar aria-label="${esc(tt('mapa.cerrar'))}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cerrar"/></svg></button></div>`;
+  const cab = `<div class="f-cab"><span>${esc(tt('area.titulo'))}<br><span class="mono">${esc(`${familiaDef(estado.familia).nombre[lang]}, ${sensorTxt(estado.sensor)}, ${estado.dia ? diaNombre(estado.dia) : mesNombre(m.mes)}`)}</span></span><button class="f-cerrar" data-cerrar aria-label="${esc(tt('mapa.cerrar'))}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-cerrar"/></svg></button></div>`;
   el.innerHTML = cab + `<p class="f-txt">${esc(tt('area.calculando'))}</p>`;
   el.hidden = false;
   const pt = mapa.project(vertices[vertices.length - 1]);
@@ -486,8 +502,8 @@ async function cerrarArea() {
     if (!e.n) partes.push(`<p class="f-txt">${esc(tt('area.vacia'))}</p>`);
     else {
       const u = def.unidad;
-      partes.push(`<table class="f-tabla"><tr><td>${esc(tt('area.media'))}</td><td>${cifra(e.media, lang)} ${esc(u)}</td></tr><tr><td>${esc(tt('area.mediana'))}</td><td>${cifra(e.mediana, lang)}</td></tr>`
-        + `<tr><td>${esc(tt('area.rango'))}</td><td>${cifra(e.p10, lang)}–${cifra(e.p90, lang)}</td></tr><tr><td>${esc(tt('area.sobre', { u: `«${palabra}» (> ${cifra(corte, lang)})` }))}</td><td>${cifra(e.sobre * 100, lang, 0)} %</td></tr></table>`);
+      partes.push(`<table class="f-tabla"><tr><td>${esc(tt('area.media'))}</td><td>${cifra(e.media, lang)} ${esc(u)}</td></tr><tr><td>${esc(tt('area.mediana'))}</td><td>${cifra(e.mediana, lang)} ${esc(u)}</td></tr>`
+        + `<tr><td>${esc(tt('area.rango'))}</td><td>${cifra(e.p10, lang)}–${cifra(e.p90, lang)} ${esc(u)}</td></tr><tr><td>${esc(tt('area.sobre', { u: `«${palabra}» (> ${cifra(corte, lang)})` }))}</td><td>${cifra(e.sobre * 100, lang, 0)} %</td></tr></table>`);
       const max = Math.max(...e.histograma.map((h) => h.n));
       partes.push(`<div class="histo" role="img" aria-label="${esc(tt('area.histograma'))}">${e.histograma.map((h) => `<i class="${h.desde >= corte ? 'sobre' : ''}" style="height:${((h.n / max) * 100).toFixed(1)}%" title="${cifra(h.desde, lang)}–${cifra(h.hasta, lang)}: ${h.n}"></i>`).join('')}</div>`);
       partes.push(`<p class="f-txt">${esc(tt('area.pixeles', { n: e.n.toLocaleString(lang) }))}</p>`);

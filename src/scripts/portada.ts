@@ -3,7 +3,7 @@
 import { urlDatos } from '../config';
 import { t, nombreMes, ruta, type Idioma } from '../i18n';
 import { ejeProfundidad, TOPE_M } from '../datos/luz';
-import { luzPorZona, medianaMes, diasConMapaSargazo } from '../datos/manifiesto';
+import { luzPorZona, medianaMes, diasConMapaSargazo, diasDe } from '../datos/manifiesto';
 import { cifra, etiqueta, FAMILIAS } from '../datos/variables';
 import { ZONAS, SENSORES } from '../datos/zonas';
 import type { Manifiesto } from '../datos/tipos';
@@ -39,7 +39,7 @@ function colgar(m: Manifiesto) {
   const luces = ZONAS.map((z) => ({ z, l: luzPorZona(m, z.id) }));
   const max = ejeProfundidad(luces.map((x) => x.l?.profundidad ?? null));
   pintarEje(max);
-  document.querySelector<HTMLElement>('[data-agua]')!.style.setProperty('--termo', '50%');
+  document.querySelector<HTMLElement>('[data-agua]')!.style.setProperty('--termo', 'calc(100% + 46px)');
   const agua = document.querySelector<HTMLElement>('[data-agua]')!;
   const alto = agua.getBoundingClientRect().height;
   // Diagonal: la costa de luz menos honda a la izquierda.
@@ -64,7 +64,7 @@ function colgar(m: Manifiesto) {
     li.classList.toggle('claro', f < 0.3);
     em.textContent = l.profundidad > TOPE_M
       ? t(lang, 'portada.mas_de', { m: TOPE_M })
-      : t(lang, 'portada.luz_llega', { m: cifra(l.profundidad, lang, 1) });
+      : t(lang, 'portada.luz_llega', { m: cifra(l.profundidad, lang, 1) }).replace(/ ([\d.,]+) m$/, '\u00a0$1\u00a0m');
     li.querySelector('button')!.setAttribute('aria-label', `${z.nombre}: ${em.textContent}`);
     if (l.profundidad > hondo) { hondo = l.profundidad; masHonda = li; }
   });
@@ -84,7 +84,8 @@ function llenarTabla(m: Manifiesto) {
     if (fam === 'sargazo') {
       const n = diasConMapaSargazo(m, zona).length;
       valor.textContent = String(n);
-      palabra.textContent = n ? t(lang, 'termo.dias_sargazo') : t(lang, 'termo.sin_sargazo');
+      const sens = [...new Set((['S2', 'Landsat'] as const).filter((s) => diasDe(m, zona, s, 'sargazo').some((d) => d.capa)))].map((s) => nombreSensor(s)).join(' / ');
+      palabra.textContent = n ? `${t(lang, 'termo.dias_sargazo')}, ${sens}` : t(lang, 'termo.sin_sargazo');
       celda.classList.toggle('oro', n > 0);
       continue;
     }

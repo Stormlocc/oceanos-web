@@ -57,8 +57,8 @@ const zonaInicial = ZONAS[2];
   </p>
 
   <svg class="sup-arrecife" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
-    <path fill="#0b3a40" opacity=".55" d="M0 140V108c60-4 80-26 120-26 34 0 40 20 70 20 40 0 52-44 96-44 36 0 40 34 72 34 44 0 60-22 104-22 48 0 54 30 96 30 30 0 40-40 76-40 30 0 34 26 64 26 40 0 52-30 96-30 42 0 50 34 92 34 34 0 40-22 72-22 40 0 52 26 90 26 30 0 44-36 80-36 36 0 44 30 82 30 40 0 60-14 130-14V140z"/>
-    <path fill="#082E33" d="M0 140v-18c34 0 40-14 64-14 14 0 18-30 30-30 10 0 12 26 22 26 14 0 18-12 34-12 20 0 24 20 44 20 18 0 22-44 40-44 12 0 14 22 26 22 10 0 14-14 26-14 22 0 26 28 50 28h40c14 0 18-20 32-20 16 0 20 14 34 14 18 0 20-52 40-52 14 0 16 30 28 30 12 0 16-12 30-12 24 0 28 22 50 22 20 0 26-16 46-16 18 0 22 14 40 14 14 0 18-36 34-36 14 0 18 24 30 24 14 0 18-10 34-10 22 0 26 18 48 18 26 0 30-28 54-28 18 0 22 22 40 22 14 0 20-12 36-12 20 0 24 16 46 16 18 0 24-46 42-46 14 0 18 32 30 32 16 0 22-10 40-10 30 0 36 16 66 16V140z"/>
+    <path fill="#0b3a40" opacity=".55" d="M0 140V108c60-4 80-26 120-26 34 0 40 20 70 20 40 0 52-44 96-44 36 0 40 34 72 34 44 0 60-22 104-22 48 0 54 30 96 30 30 0 40-40 76-40 30 0 34 26 64 26 40 0 52-30 96-30 42 0 50 34 92 34 34 0 40-22 72-22 40 0 52 26 90 26 30 0 44-36 80-36 36 0 44 30 82 30 40 0 60-14 130-14H1440V140z"/>
+    <path fill="#082E33" d="M0 140v-18c34 0 40-14 64-14 14 0 18-30 30-30 10 0 12 26 22 26 14 0 18-12 34-12 20 0 24 20 44 20 18 0 22-44 40-44 12 0 14 22 26 22 10 0 14-14 26-14 22 0 26 28 50 28h40c14 0 18-20 32-20 16 0 20 14 34 14 18 0 20-52 40-52 14 0 16 30 28 30 12 0 16-12 30-12 24 0 28 22 50 22 20 0 26-16 46-16 18 0 22 14 40 14 14 0 18-36 34-36 14 0 18 24 30 24 14 0 18-10 34-10 22 0 26 18 48 18 26 0 30-28 54-28 18 0 22 22 40 22 14 0 20-12 36-12 20 0 24 16 46 16 18 0 24-46 42-46 14 0 18 32 30 32 16 0 22-10 40-10 30 0 36 16 66 16H1440V140z"/>
   </svg>
 </section>
 
@@ -85,7 +85,7 @@ const zonaInicial = ZONAS[2];
   .sup-mes { font-size: .95rem; color: var(--t900) }
   .sup-cta { font-size: clamp(1.1rem, 1.45vw, 1.35rem); padding: .85em 1.45em; margin-top: 6px }
 
-  .sup-agua { grid-column: 1 / -1; grid-row: 2; position: relative; margin-top: clamp(28px, 5vh, 56px); min-height: 0; margin-bottom: clamp(96px, 13vh, 128px) }
+  .sup-agua { grid-column: 1 / -1; grid-row: 2; position: relative; margin-top: clamp(28px, 5vh, 56px); min-height: 0; margin-bottom: clamp(128px, 16vh, 156px) }
   .sup-eje { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0 }
   .sup-eje :global(li) { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px dashed rgba(239,252,250,.32); font-size: 1rem }
   .sup-eje :global(li.claro) { border-top-color: rgba(8,46,51,.28) }
@@ -120,9 +120,7 @@ const zonaInicial = ZONAS[2];
   @media (max-width: 860px) {
     .sup { grid-template-columns: 1fr; grid-template-rows: auto auto auto; padding-top: 96px; height: auto }
     .sup-panel { grid-column: 1; grid-row: 2; padding-top: 14px }
-    .sup-cta { position: fixed; left: 16px; right: 16px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 30; justify-content: center; font-size: 1.1rem;
-      transition: transform .5s var(--sal), opacity .3s }
-    .sup-cta.oculto { transform: translateY(140%); opacity: 0 }
+    .sup-cta { font-size: 1.1rem }
     .sup-agua { grid-row: 3; height: 540px; margin-bottom: 56px }
     .sup-lamparas { inset: 0 0 0 52px }
     .lampara { left: 0; max-width: 50% }
@@ -131,7 +129,7 @@ const zonaInicial = ZONAS[2];
     .lampara b { white-space: normal; font-size: 1rem; line-height: 1.15 }
     .lampara em { font-size: .8rem; white-space: normal }
     .lampara button { max-width: calc(50vw - 40px) }
-    .sup-fuente { position: relative; left: auto; bottom: auto; max-width: none; grid-row: 4; margin: 0 0 150px; z-index: 2 }
+    .sup-fuente { position: relative; left: auto; bottom: auto; max-width: none; grid-row: 4; margin: 24px 0 140px; z-index: 2 }
   }
   @media (prefers-reduced-motion: reduce) {
     .sup-rayos, .sup-ola, .sup-nieve i, .sup-termo { animation: none }

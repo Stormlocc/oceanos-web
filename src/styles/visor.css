@@ -29,7 +29,7 @@
 
 /* Panel izquierdo */
 .panel { position: absolute; left: 16px; top: 16px; bottom: 118px; width: 300px; background: var(--panel); border-radius: 20px;
-  box-shadow: 0 18px 40px -20px rgba(0,0,0,.8), inset 0 0 0 1px var(--linea); overflow: auto; z-index: 3 }
+  box-shadow: 0 18px 40px -20px rgba(0,0,0,.8), inset 0 0 0 1px var(--linea); overflow: auto; z-index: 3; scrollbar-width: thin; scrollbar-color: var(--b500) transparent }
 .panel-cuerpo { padding: 18px 16px 18px }
 .panel-asa { display: none }
 .panel-t { font-size: 1.12rem; color: var(--nieve); margin: 0 0 10px; letter-spacing: -.01em }
@@ -51,7 +51,8 @@
 .sensores button[aria-disabled='true'] { opacity: .4; cursor: not-allowed }
 .motivo { font-size: .82rem; color: var(--oro); margin: 8px 2px 0 }
 .fase2 { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; font-size: .82rem; color: #7ea9ae; box-shadow: inset 0 0 0 1px rgba(126,169,174,.3); border: 1px dashed transparent }
-.zonas { display: flex; flex-wrap: wrap; gap: 6px }
+.zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+.zonas button { text-align: center; line-height: 1.2 }
 .zonas button { border: 0; border-radius: var(--pildora); padding: 6px 11px; font-size: .86rem; background: transparent; color: var(--t100); box-shadow: inset 0 0 0 1px rgba(166,242,230,.3); cursor: pointer }
 .zonas button:hover { box-shadow: inset 0 0 0 1px var(--t300) }
 .zonas button[aria-pressed='true'] { color: var(--t950); background: var(--t300); box-shadow: none }
@@ -75,6 +76,7 @@
 .herramientas button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 13px; border: 0; background: var(--panel); color: var(--b100);
   box-shadow: inset 0 0 0 1px rgba(63,96,100,.9), 0 10px 24px -14px rgba(0,0,0,.8); cursor: pointer; transition: background-color .2s, box-shadow .2s, transform .3s var(--sal) }
 .herramientas button:hover { background: var(--panel-2); transform: translateX(-2px) }
+.herramientas button[data-h='buscar'] { margin-bottom: 8px }
 .herramientas button[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--t400); background: rgba(60,207,196,.14); color: var(--t200) }
 
 /* Leyenda */
@@ -150,7 +152,7 @@ input[type=range] { accent-color: var(--t400); width: 100% }
 .menu h3 { font-size: .8rem; color: var(--tenue); margin: 6px 10px 4px; font-weight: 600 }
 .menu hr { border: 0; border-top: 1px dashed var(--linea); margin: 6px 0 }
 
-.buscador { position: absolute; right: 72px; top: 16px; z-index: 7; width: min(340px, calc(100vw - 100px)); background: #0b3238; border-radius: 16px;
+.buscador { position: absolute; right: 256px; top: 16px; z-index: 7; width: min(340px, calc(100vw - 100px)); background: #0b3238; border-radius: 16px;
   box-shadow: 0 24px 48px -18px rgba(0,0,0,.85), inset 0 0 0 1px var(--t400); padding: 6px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 8px }
 .buscador > .ic { margin-left: 8px; stroke: var(--t200) }
 .buscador input { font: inherit; background: none; border: 0; color: var(--nieve); padding: 9px 4px; outline: none }
@@ -194,8 +196,11 @@ input[type=range] { accent-color: var(--t400); width: 100% }
   .panel-asa { display: flex; justify-content: center; width: 100%; padding: 12px 0 4px; border: 0; background: none; cursor: pointer; position: sticky; top: 0; background: var(--panel); z-index: 1 }
   .panel-asa span:first-child { width: 44px; height: 5px; border-radius: 4px; background: var(--b500) }
   .panel-cuerpo { padding-top: 4px }
-  .leyenda { right: auto; left: 10px; top: 10px; width: 128px; padding: 10px }
-  .l-escala { height: 150px }
+  .leyenda { right: auto; left: 10px; top: 10px; width: 118px; padding: 9px 10px }
+  .leyenda h2 { font-size: .9rem }
+  .l-sub { font-size: .68rem }
+  .l-escala { height: 120px; grid-template-columns: 10px 1fr; margin: 8px 0 2px }
+  .l-pal { display: none }
   .l-metodo, .l-opacidad { display: none }
   .herramientas { right: 10px; top: 10px; gap: 4px }
   .herramientas button { width: 40px; height: 40px }
@@ -204,7 +209,7 @@ input[type=range] { accent-color: var(--t400); width: 100% }
   .t-modo { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; order: -1 }
   .t-meses { display: none }
   .flotante { left: 8px !important; right: 8px; width: auto; top: auto !important; bottom: 72px; max-height: 60svh; overflow: auto; z-index: 8 }
-  .buscador { right: 60px; top: 10px }
+  .buscador { right: 60px; top: 10px; left: 10px; width: auto }
   .aviso { bottom: 200px }
   .maplibregl-ctrl-bottom-right { bottom: 190px; right: 0 }
 }
