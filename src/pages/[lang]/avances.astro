@@ -1,0 +1,31 @@
+---
+import { getCollection, render } from 'astro:content';
+import Lectura from '../../layouts/Lectura.astro';
+import { IDIOMAS, t, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+const items = (await getCollection('avances', (e) => e.data.lang === lang)).sort((a, b) => +b.data.fecha - +a.data.fecha);
+const rendidos = await Promise.all(items.map(async (e) => ({ e, C: (await render(e)).Content })));
+const fecha = (d: Date) => d.toLocaleDateString(lang === 'es' ? 'es' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Lectura lang={lang} pagina="avances" titulo={t(lang, 'avances.titulo')} entrada={t(lang, 'avances.intro')}>
+  <ol class="avances">
+    {rendidos.map(({ e, C }) => (
+      <li>
+        <time class="mono" datetime={e.data.fecha.toISOString().slice(0, 10)}>{fecha(e.data.fecha)}</time>
+        <div>
+          <h2>{e.data.titulo}</h2>
+          <div class="prosa"><C /></div>
+          {e.data.revisar && <span class="revisar">{t(lang, 'revisar')}</span>}
+        </div>
+      </li>
+    ))}
+  </ol>
+</Lectura>
+<style>
+  .avances { list-style: none; margin: 0; padding: 0 }
+  .avances li { display: grid; grid-template-columns: 200px minmax(0, 64ch); gap: 12px 40px; padding: 28px 0; border-top: 1px dashed rgba(8,46,51,.3) }
+  time { color: var(--tinta-2); padding-top: 6px }
+  h2 { font-size: 1.6rem; margin-bottom: 12px }
+  @media (max-width: 720px) { .avances li { grid-template-columns: 1fr } }
+</style>

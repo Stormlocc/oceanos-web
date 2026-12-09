@@ -1,0 +1,77 @@
+---
+import Logo from './Logo.astro';
+import Icono from './Icono.astro';
+import { t, ruta, otroIdioma, type Idioma } from '../i18n';
+interface Props { lang: Idioma; pagina: string; oscuro?: boolean; rutaOtro?: string }
+const { lang, pagina, oscuro = false, rutaOtro } = Astro.props;
+const otro = otroIdioma(lang);
+const enlaces = [
+  ['mapa', 'nav.mapa'], ['proyecto', 'nav.proyecto'], ['datos', 'nav.datos'], ['avances', 'nav.avances'],
+  ['publicaciones', 'nav.publicaciones'], ['equipo', 'nav.equipo'], ['contacto', 'nav.contacto'],
+] as const;
+const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' ? '' : pagina);
+---
+<header class:list={['enc', { oscuro }]}>
+  <a class="enc-marca" href={ruta(lang)} aria-label={`Water2Coast, ${t(lang, 'nav.inicio')}`}>
+    <Logo oscuro={oscuro} tam={46} id="enc" />
+  </a>
+  <nav class="enc-nav" id="nav-principal" aria-label="Principal">
+    <ul>
+      {enlaces.map(([p, k]) => (
+        <li><a href={ruta(lang, p)} aria-current={pagina === p ? 'page' : undefined} class:list={{ mapa: p === 'mapa' }}>{t(lang, k)}</a></li>
+      ))}
+    </ul>
+  </nav>
+  <a class="enc-idioma" href={destinoOtro} hreflang={otro} lang={otro} data-idioma={otro} aria-label={t(lang, 'idioma.cambiar')}>
+    <span aria-hidden="true">{t(lang, 'idioma.corto')}</span>
+  </a>
+  <button class="enc-menu" type="button" aria-expanded="false" aria-controls="nav-principal">
+    <Icono nombre="i-menu" /><span class="vh">{t(lang, 'nav.menu')}</span>
+  </button>
+</header>
+
+<style>
+  .enc { position: relative; z-index: 20; display: flex; align-items: center; gap: clamp(14px, 2.2vw, 30px); padding: 22px var(--margen); color: var(--t950) }
+  .enc.oscuro { color: var(--t100); --ic-acc: var(--t300) }
+  .enc-marca { margin-right: auto; text-decoration: none; color: inherit; border-radius: 12px }
+  .enc-nav ul { display: flex; gap: clamp(12px, 1.8vw, 26px); list-style: none; margin: 0; padding: 0; font-weight: 560; font-size: 1rem }
+  .enc-nav a { text-decoration: none; padding: 6px 2px; position: relative }
+  .enc-nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .45s var(--sal) }
+  .enc-nav a:hover::after, .enc-nav a[aria-current='page']::after { transform: scaleX(1) }
+  .enc-nav a[aria-current='page']::after { background: var(--oro2) }
+  .enc-nav a.mapa { font-weight: 760 }
+  .enc-idioma { display: inline-grid; place-items: center; min-width: 46px; height: 34px; padding: 0 10px; border-radius: var(--pildora); box-shadow: inset 0 0 0 1.5px currentColor;
+    text-decoration: none; font-weight: 700; font-size: .92rem; font-variation-settings: var(--mono); transition: background-color .25s }
+  .enc-idioma:hover { background: rgba(8,46,51,.08) }
+  .oscuro .enc-idioma:hover { background: rgba(212,248,242,.1) }
+  .enc-menu { display: none; background: none; border: 0; padding: 8px; margin: -8px; cursor: pointer; border-radius: 12px }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  @media (max-width: 1060px) {
+    .enc-menu { display: inline-flex }
+    .enc-nav { position: fixed; inset: 0; z-index: -1; display: grid; align-content: center; padding: 80px var(--margen) 40px;
+      background: linear-gradient(180deg, var(--t200), var(--t400) 60%, var(--t600)); color: var(--t950);
+      clip-path: circle(0 at calc(100% - 44px) 44px); visibility: hidden; transition: clip-path .7s var(--sal), visibility 0s .7s }
+    .enc-nav ul { flex-direction: column; gap: 6px; font-size: clamp(1.8rem, 7vw, 2.6rem); font-weight: 760; letter-spacing: -.02em }
+    .enc.abierto .enc-nav { clip-path: circle(150% at calc(100% - 44px) 44px); visibility: visible; transition: clip-path .8s var(--sal) }
+    .enc.abierto { color: var(--t950) }
+    .enc.abierto.oscuro { --ic-acc: var(--t700) }
+  }
+  @media (prefers-reduced-motion: reduce) { .enc-nav { transition: none !important } }
+</style>
+
+<script>
+  const enc = document.querySelector<HTMLElement>('.enc');
+  const btn = enc?.querySelector<HTMLButtonElement>('.enc-menu');
+  btn?.addEventListener('click', () => {
+    const abierto = enc!.classList.toggle('abierto');
+    btn.setAttribute('aria-expanded', String(abierto));
+    document.documentElement.style.overflow = abierto ? 'hidden' : '';
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && enc?.classList.contains('abierto')) { btn?.click(); btn?.focus(); }
+  });
+  // El botón de idioma recuerda la elección.
+  document.querySelector<HTMLAnchorElement>('.enc-idioma')?.addEventListener('click', (e) => {
+    try { localStorage.setItem('w2c-idioma', (e.currentTarget as HTMLElement).dataset.idioma!); } catch {}
+  });
+</script>

@@ -1,0 +1,33 @@
+---
+import { getEntry, render } from 'astro:content';
+import Lectura from '../../layouts/Lectura.astro';
+import { FOTOS, srcset } from '../../fotos';
+import { IDIOMAS, t, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+const entrada = (await getEntry('paginas', `proyecto-${lang}`))!;
+const { Content } = await render(entrada);
+const fotos = [FOTOS.boyasAzul, FOTOS.sondaArena, FOTOS.satelitePluma];
+---
+<Lectura lang={lang} pagina="proyecto" titulo={entrada.data.titulo} entrada={entrada.data.entrada} revisar={entrada.data.revisar}>
+  <div class="proy">
+    <article class="prosa"><Content /></article>
+    <aside class="proy-fotos">
+      {fotos.map((f) => (
+        <figure>
+          <img src={`/fotos/${f.archivo}-800.webp`} srcset={srcset(f)} sizes="(max-width: 960px) 100vw, 30vw" width={f.ancho} height={f.alto} alt={f.alt[lang]} loading="lazy" decoding="async" />
+          <figcaption>{t(lang, 'foto.credito', { autor: f.credito })}</figcaption>
+        </figure>
+      ))}
+    </aside>
+  </div>
+</Lectura>
+<style>
+  .proy { display: grid; grid-template-columns: minmax(0, 68ch) minmax(240px, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start }
+  .proy :global(.prosa h2:first-child) { margin-top: 0 }
+  .proy-fotos { display: grid; gap: 28px; position: sticky; top: 24px }
+  figure { margin: 0 }
+  figure img { border-radius: 20px; width: 100%; height: auto }
+  figcaption { font-size: .82rem; color: var(--tinta-2); margin-top: 8px }
+  @media (max-width: 960px) { .proy { grid-template-columns: 1fr } .proy-fotos { position: static; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) } }
+</style>

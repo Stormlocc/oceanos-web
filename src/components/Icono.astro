@@ -1,0 +1,5 @@
+---
+interface Props { nombre: string; class?: string; etiqueta?: string }
+const { nombre, class: clase = '', etiqueta } = Astro.props;
+---
+<svg class:list={['ic', clase]} viewBox="0 0 24 24" aria-hidden={etiqueta ? undefined : 'true'} role={etiqueta ? 'img' : undefined} aria-label={etiqueta}><use href={`#${nombre}`} /></svg>

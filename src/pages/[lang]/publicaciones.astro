@@ -1,0 +1,29 @@
+---
+import Lectura from '../../layouts/Lectura.astro';
+import { PUBLICACIONES } from '../../datos/equipo';
+import { IDIOMAS, t, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+---
+<Lectura lang={lang} pagina="publicaciones" titulo={t(lang, 'publicaciones.titulo')} entrada={t(lang, 'publicaciones.intro')}>
+  <section class="pub">
+    <h2>{t(lang, 'publicaciones.articulos')}</h2>
+    <ol>
+      {PUBLICACIONES.map((p) => (
+        <li><cite>{p.titulo}</cite>{p.revisar && <span class="revisar">{t(lang, 'revisar')}</span>}</li>
+      ))}
+    </ol>
+  </section>
+  <section class="pub">
+    <h2>{t(lang, 'publicaciones.presentaciones')}</h2>
+    <p class="vacio">{t(lang, 'publicaciones.vacio')}</p>
+  </section>
+</Lectura>
+<style>
+  .pub { max-width: 68ch; margin-bottom: 56px }
+  .pub h2 { font-size: 1.6rem; margin-bottom: 18px }
+  .pub ol { list-style: none; padding: 0; margin: 0 }
+  .pub li { display: grid; gap: 10px; justify-items: start; padding: 22px 0; border-top: 1px dashed rgba(8,46,51,.3); border-bottom: 1px dashed rgba(8,46,51,.3) }
+  cite { font-style: normal; font-size: 1.35rem; font-weight: 650; line-height: 1.3; letter-spacing: -.01em; font-variation-settings: 'MONO' 0, 'CASL' .3 }
+  .vacio { color: var(--tinta-2) }
+</style>

@@ -1,0 +1,31 @@
+---
+import { getEntry, render } from 'astro:content';
+import Lectura from '../../layouts/Lectura.astro';
+import { IDIOMAS, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+const entrada = (await getEntry('paginas', `datos-${lang}`))!;
+const { Content } = await render(entrada);
+const indice = [...(entrada.body ?? '').matchAll(/<h2 id="([\w-]+)">(.*?)<\/h2>/g)].map(([, id, texto]) => ({ id, texto }));
+---
+<Lectura lang={lang} pagina="datos" titulo={entrada.data.titulo} entrada={entrada.data.entrada} revisar={entrada.data.revisar}>
+  <div class="metodos">
+    <nav class="indice" aria-label={entrada.data.titulo}>
+      <ol>
+        {indice.map((h) => <li><a href={`#${h.id}`}>{h.texto}</a></li>)}
+      </ol>
+    </nav>
+    <article class="prosa"><Content /></article>
+  </div>
+</Lectura>
+<style>
+  .metodos { display: grid; grid-template-columns: 240px minmax(0, 68ch); gap: clamp(32px, 6vw, 96px); align-items: start }
+  .indice { position: sticky; top: 24px; font-size: .95rem }
+  .indice ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: i }
+  .indice a { display: block; padding: 7px 0; text-decoration: none; color: var(--tinta-2); border-top: 1px dashed rgba(8,46,51,.2) }
+  .indice a:hover { color: var(--t950); text-decoration: underline }
+  .metodos :global(.prosa h2:first-child) { margin-top: 0 }
+  .metodos :global(.prosa h2) { scroll-margin-top: 24px }
+  .metodos :global(.prosa blockquote) { font-variation-settings: 'MONO' 1, 'CASL' 0; font-size: 1.35rem }
+  @media (max-width: 960px) { .metodos { grid-template-columns: 1fr } .indice { position: static } }
+</style>

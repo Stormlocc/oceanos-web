@@ -1,0 +1,30 @@
+---
+// Raíz: elige idioma por la elección guardada o por el navegador.
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Water2Coast</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" hreflang="es" href="/es/" />
+    <link rel="alternate" hreflang="en" href="/en/" />
+    <script is:inline>
+      (function () {
+        var l = null;
+        try { l = localStorage.getItem('w2c-idioma'); } catch (e) {}
+        if (l !== 'es' && l !== 'en') {
+          var n = (navigator.languages && navigator.languages[0]) || navigator.language || 'es';
+          l = /^es\b/i.test(n) ? 'es' : 'en';
+        }
+        location.replace('/' + l + '/' + location.search + location.hash);
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=/es/" /></noscript>
+    <style>body{margin:0;background:#A6F2E6}</style>
+  </head>
+  <body>
+    <p style="font-family:sans-serif;padding:24px"><a href="/es/">Español</a> · <a href="/en/">English</a></p>
+  </body>
+</html>

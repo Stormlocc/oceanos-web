@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import Superficie from '../../components/portada/Superficie.astro';
+import Termoclina from '../../components/portada/Termoclina.astro';
+import Arrecife from '../../components/portada/Arrecife.astro';
+import Fondo from '../../components/portada/Fondo.astro';
+import { IDIOMAS, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+---
+<Base lang={lang} pagina="inicio" clase="portada">
+  <Superficie lang={lang} />
+  <Termoclina lang={lang} />
+  <Arrecife lang={lang} />
+  <Fondo lang={lang} />
+</Base>
+<script>import '../../scripts/portada';</script>
+<style is:global>
+  .portada { background: #041A1D }
+  .portada .enc { position: absolute; left: 0; right: 0; top: 0 }
+  .portada .pie { margin-top: 0 }
+  .portada .pie-arrecife { display: none }
+</style>

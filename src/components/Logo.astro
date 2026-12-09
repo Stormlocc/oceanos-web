@@ -1,0 +1,84 @@
+---
+// Logotipo W·2·C aprobado: dos olas en W (agua turquesa y sargazo en mar
+// profundo con vesículas doradas) dentro de una C abierta, destellos al azar en
+// el borde y un satélite que recorre la C. Quieto en tamaño chico y con
+// "reducir movimiento".
+interface Props { oscuro?: boolean; animado?: boolean; marca?: boolean; tam?: number; id?: string }
+const { oscuro = false, animado = true, marca = true, tam = 44, id = 'lg' } = Astro.props;
+const p = (s: string) => `${id}-${s}`;
+const arco = oscuro ? '#9BBCC0' : '#3F6064';
+const oro = oscuro ? '#F3D58A' : '#E3B65A';
+---
+<span class:list={['logo', { oscuro, animado }]} data-logo={animado ? id : undefined}>
+  <svg width={tam} height={Math.round(tam * 58 / 64)} viewBox="-6 -6 64 58" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id={p('turq')} x1="0" x2="1">
+        {oscuro
+          ? [<stop offset="0" stop-color="#C4FAF0"/>, <stop offset=".45" stop-color="#4FDCD0"/>, <stop offset="1" stop-color="#22B0B3"/>]
+          : [<stop offset="0" stop-color="#A6F2E6"/>, <stop offset=".45" stop-color="#3CCFC4"/>, <stop offset="1" stop-color="#139AA0"/>]}
+      </linearGradient>
+      <linearGradient id={p('prof')} x1="0" x2="1"><stop offset="0" stop-color="#9BBCC0"/><stop offset=".5" stop-color="#61949B"/><stop offset="1" stop-color="#2D4548"/></linearGradient>
+      <pattern id={p('ves')} width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill={`url(#${p('prof')})`}/><circle cx="1.3" cy="1.3" r=".8" fill="#E3B65A"/><circle cx="3.2" cy="3.1" r=".5" fill="#F3D58A" opacity=".8"/></pattern>
+      <linearGradient id={p('haz')} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#C4FAF0" stop-opacity=".75"/><stop offset="1" stop-color="#C4FAF0" stop-opacity="0"/></linearGradient>
+      <path id={p('ola')} d="M4 13.5 C6 16 8.5 21 12 21.8 C15 22.4 17 17 20 15.6 C22 14.8 23.4 16 22.6 17.3 C24.5 19.5 26 22.4 29 22.6 C32.5 22.8 34 15 38.5 12.6 C42.5 10.6 45.2 14 43.3 16.6 C42 18.2 39.8 17.6 40.4 16 C38 16.8 36.5 21 34 24 C32 26.4 30.5 26.8 28.6 26.7 C25 26.4 23.2 22.5 20.8 20.8 C18.8 22 16 26 12 25.6 C8.5 25.2 6 19 4 13.5 Z"/>
+      <path id={p('arco')} d="M40 8 A20 20 0 1 0 40 40"/>
+    </defs>
+    <use href={`#${p('arco')}`} fill="none" stroke={arco} stroke-width={tam < 40 ? 2.4 : 1.3} stroke-linecap="round"/>
+    <g transform="translate(2.5 11.5) scale(.92)"><use href={`#${p('ola')}`} class="o2" fill={tam < 40 ? '#61949B' : `url(#${p('ves')})`}/></g>
+    <use href={`#${p('ola')}`} class="o1" fill={`url(#${p('turq')})`}/>
+    <g class="destellos" fill={oro}></g>
+    {animado && (
+      <g class="sat" opacity="0">
+        <path d="M0 -.6 L-2.6 -9 L2.6 -9 Z" fill={`url(#${p('haz')})`}/>
+        <rect x="-4.4" y="-.7" width="2.8" height="1.4" rx=".2" fill="#61949B"/>
+        <rect x="1.6" y="-.7" width="2.8" height="1.4" rx=".2" fill="#61949B"/>
+        <rect x="-1.2" y="-1.2" width="2.4" height="2.4" rx=".5" fill="#E3B65A"/>
+        <animateMotion dur="14s" repeatCount="indefinite" rotate="auto"><mpath href={`#${p('arco')}`}/></animateMotion>
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.92;1" dur="14s" repeatCount="indefinite"/>
+      </g>
+    )}
+  </svg>
+  {marca && <span class="marca">Water<span class="dos">2</span>Coast</span>}
+</span>
+
+<style>
+  .logo { display: inline-flex; align-items: center; gap: .55em; font-weight: 800; letter-spacing: -.02em; font-size: 1.35rem; color: inherit; line-height: 1 }
+  .logo svg { flex: none; overflow: visible }
+  .dos { color: var(--t600) }
+  .oscuro .dos { color: #4FDCD0 }
+  .animado .o1 { animation: mece1 5.5s ease-in-out infinite; transform-origin: 24px 20px; transform-box: view-box }
+  .animado .o2 { animation: mece2 7s ease-in-out infinite; transform-origin: 24px 30px; transform-box: view-box }
+  @keyframes mece1 { 50% { transform: translate(1.2px, -.7px) skewX(-3deg) } }
+  @keyframes mece2 { 50% { transform: translate(-1px, .5px) skewX(2.5deg) } }
+  :global(.destellos path) { animation: destello var(--d, 4s) ease-in-out forwards }
+  @keyframes destello { 0%, 55% { opacity: 0 } 72% { opacity: 1 } 100% { opacity: 0 } }
+  @media (prefers-reduced-motion: reduce) {
+    .animado .o1, .animado .o2 { animation: none }
+    .sat { display: none }
+  }
+</style>
+
+<script>
+  // Destellos de reflectancia en puntos al azar del borde de la C.
+  const ESTRELLA = 'M0 -3 C.4 -.4 .4 -.4 3 0 C.4 .4 .4 .4 0 3 C-.4 .4 -.4 .4 -3 0 C-.4 -.4 -.4 -.4 0 -3 Z';
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+  for (const el of document.querySelectorAll<HTMLElement>('[data-logo]')) {
+    const g = el.querySelector('.destellos');
+    if (!g) continue;
+    const uno = () => {
+      if (quieto.matches || document.hidden) return;
+      const a = (65 + Math.random() * 230) * Math.PI / 180;
+      const x = 28 + 20 * Math.cos(a), y = 24 + 20 * Math.sin(a);
+      const d = 3 + Math.random() * 2.5;
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      s.setAttribute('d', ESTRELLA);
+      s.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(.8 + Math.random() * .5).toFixed(2)})`);
+      s.setAttribute('opacity', '0');
+      s.style.setProperty('--d', `${d}s`);
+      if (Math.random() < .2) s.setAttribute('fill', '#A6F2E6');
+      g.appendChild(s);
+      setTimeout(() => s.remove(), d * 1000 + 100);
+    };
+    setInterval(uno, 1300);
+  }
+</script>

@@ -1,0 +1,36 @@
+// Tipos del manifiesto ultimo.json (versión 2) que produce `python -m exportador`.
+export type Sensor = 'S2' | 'Landsat' | 'OLCI';
+export type TipoCapa = 'mensual' | 'escena_diaria' | 'sargazo_diario';
+
+export interface Resumen {
+  mediana: number; p10: number; p90: number; p99: number; maximo: number; n_validos: number;
+}
+
+export interface Capa {
+  zona: string;
+  sensor: Sensor;
+  tipo: TipoCapa;
+  periodo: string;          // AAAA-MM (mensual) o AAAA-MM-DD (diaria)
+  metodo: string;
+  variable: string;
+  unidades: string;
+  ruta: string;             // relativa a la raíz de datos
+  bytes: number;
+  limites_wgs84: [number, number, number, number];
+  n_escenas: number;
+  escenas: string[];
+  resumen: Resumen | null;
+}
+
+export interface Manifiesto {
+  version: number;
+  mes: string;
+  aoi: string;
+  metodo: string;
+  generado_utc: string;
+  crs: string;
+  bytes: number;
+  zonas_sensores: string[];
+  dias: Record<string, string[]>;
+  capas: Capa[];
+}

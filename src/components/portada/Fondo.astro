@@ -1,0 +1,44 @@
+---
+// Cuarta etapa: lo que queda en el fondo. Sin tarjetas: objetos a distintas profundidades.
+import { t, ruta, type Idioma } from '../../i18n';
+interface Props { lang: Idioma }
+const { lang } = Astro.props;
+const items = [
+  ['datos', 'fondo.metodos', 'fondo.metodos.txt'],
+  ['avances', 'fondo.avances', 'fondo.avances.txt'],
+  ['publicaciones', 'fondo.publicaciones', 'fondo.publicaciones.txt'],
+  ['equipo', 'fondo.equipo', 'fondo.equipo.txt'],
+] as const;
+---
+<section class="fondo" aria-labelledby="fondo-titulo">
+  <div class="envoltura">
+    <h2 id="fondo-titulo">{t(lang, 'fondo.titulo')}</h2>
+    <ul class="fondo-lista">
+      {items.map(([p, k, txt], i) => (
+        <li style={`--i:${i}`}>
+          <a href={ruta(lang, p)}>
+            <span class="fondo-nombre">{t(lang, k)}</span>
+            <span class="fondo-txt">{t(lang, txt)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .fondo { color: var(--nieve); background: linear-gradient(180deg, #06262a 0%, #052024 60%, #041A1D 100%); padding: 40px 0 40px }
+  .fondo h2 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); letter-spacing: -.03em; margin-bottom: 26px; color: var(--t200) }
+  .fondo-lista { list-style: none; margin: 0; padding: 0 }
+  .fondo-lista li { border-top: 1px dashed rgba(239,252,250,.22) }
+  .fondo-lista li:last-child { border-bottom: 1px dashed rgba(239,252,250,.22) }
+  .fondo-lista a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px 48px; align-items: baseline; padding: 26px 0 26px calc(var(--i) * clamp(0px, 4vw, 56px));
+    text-decoration: none; transition: padding-left .6s var(--sal), color .3s }
+  .fondo-nombre { font-size: clamp(1.6rem, 3.4vw, 2.8rem); font-weight: 780; letter-spacing: -.03em; line-height: 1.05; font-variation-settings: 'MONO' 0, 'CASL' .3 }
+  .fondo-txt { color: var(--b200); font-size: 1.05rem; max-width: 46ch }
+  .fondo-lista a:hover { padding-left: calc(var(--i) * clamp(0px, 4vw, 56px) + 18px) }
+  .fondo-lista a:hover .fondo-nombre { color: var(--oro) }
+  .fondo-nasa { margin-top: 48px; color: var(--b300); font-size: .95rem; max-width: 60ch }
+  @media (max-width: 860px) { .fondo-lista a { grid-template-columns: 1fr; padding-left: 0 } .fondo-lista a:hover { padding-left: 8px } }
+  @media (prefers-reduced-motion: reduce) { .fondo-lista a { transition: none } }
+</style>

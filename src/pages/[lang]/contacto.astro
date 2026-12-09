@@ -1,0 +1,24 @@
+---
+import Lectura from '../../layouts/Lectura.astro';
+import Icono from '../../components/Icono.astro';
+import { CORREOS } from '../../config';
+import { IDIOMAS, t, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+const mailto = `mailto:${CORREOS.join(',')}?subject=${encodeURIComponent(t(lang, 'contacto.asunto'))}`;
+---
+<Lectura lang={lang} pagina="contacto" titulo={t(lang, 'contacto.titulo')} entrada={t(lang, 'contacto.txt')}>
+  <div class="contacto">
+    <a class="boton oro grande" href={mailto}><Icono nombre="i-correo" />{t(lang, 'contacto.boton')}</a>
+    <ul>
+      {CORREOS.map((c) => <li><a class="mono" href={`mailto:${c}`}>{c}</a></li>)}
+    </ul>
+    <p class="nota">{t(lang, 'contacto.formulario')}</p>
+  </div>
+</Lectura>
+<style>
+  .contacto { display: grid; gap: 28px; justify-items: start; max-width: 60ch }
+  .grande { font-size: 1.25rem; --ic-acc: var(--t700) }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 1.1rem }
+  .nota { color: var(--tinta-2) }
+</style>

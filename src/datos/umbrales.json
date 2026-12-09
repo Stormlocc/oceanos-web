@@ -1,0 +1,130 @@
+{
+  "_nota": "Umbrales propuestos desde la literatura para las etiquetas en palabras. Pendientes de revisión por Roy Armstrong y William Hernández. Se pueden cambiar sin volver a exportar.",
+  "revisar": true,
+  "turbidez": {
+    "cortes": [
+      1,
+      2,
+      5,
+      20
+    ],
+    "es": [
+      "Muy clara",
+      "Clara",
+      "Algo turbia",
+      "Turbia",
+      "Muy turbia"
+    ],
+    "en": [
+      "Very clear",
+      "Clear",
+      "Slightly turbid",
+      "Turbid",
+      "Very turbid"
+    ]
+  },
+  "sedimentos": {
+    "cortes": [
+      1,
+      3,
+      10,
+      30
+    ],
+    "es": [
+      "Muy pocos",
+      "Pocos",
+      "Moderados",
+      "Muchos",
+      "Muchísimos"
+    ],
+    "en": [
+      "Very low",
+      "Low",
+      "Moderate",
+      "High",
+      "Very high"
+    ]
+  },
+  "clorofila": {
+    "cortes": [
+      0.2,
+      0.5,
+      1,
+      3
+    ],
+    "es": [
+      "Muy poca",
+      "Poca",
+      "Moderada",
+      "Alta",
+      "Muy alta"
+    ],
+    "en": [
+      "Very low",
+      "Low",
+      "Moderate",
+      "High",
+      "Very high"
+    ]
+  },
+  "ndci": {
+    "cortes": [
+      -0.1,
+      0,
+      0.1,
+      0.2
+    ],
+    "es": [
+      "Muy poca",
+      "Poca",
+      "Moderada",
+      "Alta",
+      "Muy alta"
+    ],
+    "en": [
+      "Very low",
+      "Low",
+      "Moderate",
+      "High",
+      "Very high"
+    ]
+  },
+  "luz": {
+    "cortes": [
+      0.06,
+      0.12,
+      0.25,
+      0.5
+    ],
+    "es": [
+      "Muy honda",
+      "Honda",
+      "Media",
+      "Poco honda",
+      "Muy poco honda"
+    ],
+    "en": [
+      "Very deep",
+      "Deep",
+      "Medium",
+      "Shallow",
+      "Very shallow"
+    ]
+  },
+  "sargazo": {
+    "cortes": [
+      0.02,
+      0.05
+    ],
+    "es": [
+      "Sin sargazo",
+      "Posible sargazo",
+      "Sargazo"
+    ],
+    "en": [
+      "No sargassum",
+      "Possible sargassum",
+      "Sargassum"
+    ]
+  }
+}

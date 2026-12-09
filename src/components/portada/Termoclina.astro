@@ -1,0 +1,87 @@
+---
+// Segunda etapa de la inmersión: qué medimos, con el valor del mes por costa.
+import Icono from '../Icono.astro';
+import { t, ruta, type Idioma } from '../../i18n';
+import { ZONAS } from '../../datos/zonas';
+interface Props { lang: Idioma }
+const { lang } = Astro.props;
+const filas = [
+  { fam: 'turbidez', icono: 'v-turbidez', titulo: 'termo.turbidez', txt: 'termo.turbidez.txt' },
+  { fam: 'clorofila', icono: 'v-clorofila', titulo: 'termo.clorofila', txt: 'termo.clorofila.txt' },
+  { fam: 'luz', icono: 'v-luz', titulo: 'termo.luz', txt: 'termo.luz.txt' },
+  { fam: 'sargazo', icono: 'v-sargazo', titulo: 'termo.sargazo', txt: 'termo.sargazo.txt' },
+];
+---
+<section class="termo" aria-labelledby="termo-titulo">
+  <div class="termo-banda" aria-hidden="true"></div>
+  <div class="envoltura">
+    <div class="termo-cab">
+      <h2 id="termo-titulo">{t(lang, 'termo.titulo')}</h2>
+      <p>{t(lang, 'termo.intro')}</p>
+    </div>
+    <table class="termo-tabla">
+      <caption class="vh">{t(lang, 'termo.tabla')} <span data-tabla-mes></span></caption>
+      <thead>
+        <tr>
+          <td></td>
+          {ZONAS.map((z) => <th scope="col"><a href={ruta(lang, 'mapa') + `#z=${z.id}`}>{z.nombre}</a></th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr>
+            <th scope="row">
+              <span class="termo-q"><Icono nombre={f.icono} /><span>{t(lang, f.titulo)}</span></span>
+              <span class="termo-txt">{t(lang, f.txt)}</span>
+            </th>
+            {ZONAS.map((z) => (
+              <td data-celda={`${z.id}|${f.fam}`}>
+                <a href={ruta(lang, 'mapa') + `#z=${z.id}&v=${f.fam}`} aria-label={`${t(lang, f.titulo)}, ${z.nombre}: ${t(lang, 'termo.ver')}`}>
+                  <span class="termo-zona" aria-hidden="true">{z.nombre}</span>
+                  <span class="termo-v mono" data-v>…</span>
+                  <span class="termo-p" data-p></span>
+                </a>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .termo { position: relative; color: var(--nieve); padding: clamp(72px, 9vw, 130px) 0 clamp(80px, 10vw, 140px);
+    background: linear-gradient(180deg, #124B52 0%, #0f434a 50%, #0c3b41 100%); --ic-acc: var(--t300); --ic-oro: var(--oro) }
+  .termo-banda { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: var(--t300); opacity: .55; box-shadow: 0 0 40px 10px rgba(114,228,216,.55); filter: blur(1px) }
+  .termo-cab { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px 64px; align-items: end; margin-bottom: clamp(40px, 5vw, 64px) }
+  .termo-cab h2 { font-size: clamp(2.1rem, 4.2vw, 3.6rem); letter-spacing: -.03em; max-width: 14ch }
+  .termo-cab p { color: var(--t100); font-size: 1.12rem; max-width: 44ch }
+  .termo-tabla { width: 100%; border-collapse: collapse; table-layout: fixed }
+  .termo-tabla thead th { text-align: left; font-weight: 700; font-size: 1rem; padding: 0 12px 16px; vertical-align: bottom }
+  .termo-tabla thead a { text-decoration: none; color: var(--t200) }
+  .termo-tabla thead a:hover { text-decoration: underline }
+  .termo-tabla thead td { width: 31% }
+  .termo-tabla tbody tr { border-top: 1px dashed rgba(239,252,250,.28) }
+  .termo-tabla tbody th { text-align: left; font-weight: 400; padding: 26px 28px 26px 0; vertical-align: top }
+  .termo-q { display: flex; gap: 12px; align-items: center; font-size: 1.3rem; font-weight: 720; letter-spacing: -.01em; color: var(--nieve) }
+  .termo-q .ic { width: 30px; height: 30px; stroke: var(--t100) }
+  .termo-txt { display: block; margin: 8px 0 0 42px; color: var(--t100); font-size: .98rem; max-width: 40ch }
+  .termo-tabla td { padding: 14px 6px; vertical-align: top }
+  .termo-tabla td a { display: grid; gap: 4px; padding: 12px 10px; border-radius: 14px; text-decoration: none; transition: background-color .3s }
+  .termo-tabla td a:hover { background: rgba(114,228,216,.1) }
+  .termo-zona { display: none }
+  .termo-v { font-size: clamp(1.35rem, 2.1vw, 1.9rem); font-weight: 650; color: var(--nieve); line-height: 1.1 }
+  .termo-p { font-size: .92rem; color: var(--t200) }
+  .termo-tabla td.oro .termo-v { color: var(--oro) }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+  @media (max-width: 860px) {
+    .termo-cab { grid-template-columns: 1fr }
+    .termo-tabla, .termo-tabla tbody, .termo-tabla tr, .termo-tabla th, .termo-tabla td { display: block; width: auto }
+    .termo-tabla thead { display: none }
+    .termo-tabla tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: 22px 0 10px }
+    .termo-tabla tbody th { grid-column: 1 / -1; padding: 0 0 10px }
+    .termo-txt { margin-left: 42px }
+    .termo-zona { display: block; font-size: .85rem; color: var(--t200); font-weight: 600 }
+  }
+</style>

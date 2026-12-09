@@ -1,0 +1,44 @@
+---
+import '@fontsource-variable/recursive/full.css';
+import '../styles/base.css';
+import Iconos from '../components/Iconos.astro';
+import Encabezado from '../components/Encabezado.astro';
+import Pie from '../components/Pie.astro';
+import { t, ruta, otroIdioma, type Idioma } from '../i18n';
+interface Props {
+  lang: Idioma; pagina: string; titulo?: string; descripcion?: string;
+  oscuro?: boolean; pie?: boolean; clase?: string; encabezado?: boolean;
+}
+const { lang, pagina, titulo, descripcion, oscuro = false, pie = true, clase = '', encabezado = true } = Astro.props;
+const nombre = t(lang, 'sitio.nombre');
+const tituloCompleto = titulo ? `${titulo} | ${nombre}` : `${nombre}: ${t(lang, 'portada.titulo')}`;
+const desc = descripcion ?? t(lang, 'sitio.descripcion');
+const otro = otroIdioma(lang);
+const p = pagina === 'inicio' ? '' : pagina;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{tituloCompleto}</title>
+    <meta name="description" content={desc} />
+    <meta name="theme-color" content={oscuro ? '#041A1D' : '#A6F2E6'} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" hreflang={lang} href={ruta(lang, p)} />
+    <link rel="alternate" hreflang={otro} href={ruta(otro, p)} />
+    <meta property="og:title" content={tituloCompleto} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
+    <slot name="head" />
+  </head>
+  <body class={clase}>
+    <a class="saltar" href="#contenido">{t(lang, 'saltar')}</a>
+    <Iconos />
+    {encabezado && <Encabezado lang={lang} pagina={pagina} oscuro={oscuro} />}
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+    {pie && <Pie lang={lang} />}
+  </body>
+</html>
