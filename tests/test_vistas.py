@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from osgeo import gdal, osr
 from PIL import Image
-from exportador.vistas import ESCALAS, colorear, cuadro, elegidas, familia, tabla, vistas
+from exportador.vistas import ESCALAS, caja, colorear, elegidas, familia, tabla, vistas
 
 
 def cog_3857(path, valores):
@@ -38,24 +38,22 @@ class VistasTests(unittest.TestCase):
         self.assertEqual(rgba[3, 3], 0)                               # sin dato, transparente
         self.assertEqual(list(t[0]), [0x0b, 0x2f, 0x5b])
 
-    def test_cuadro_contiene_el_agua(self):
+    def test_caja_ajusta_el_agua(self):
+        # Rectángulo justo alrededor del agua: una franja horizontal queda horizontal.
         v = np.zeros((100, 200), bool)
         v[20:40, 50:150] = True
-        x0, y0, lado = cuadro(v, margen=0, recorte=0)
-        self.assertLessEqual(x0, 50); self.assertGreaterEqual(x0+lado, 150)
-        self.assertLessEqual(y0, 20); self.assertGreaterEqual(y0+lado, 40)
-        self.assertEqual(lado, 100)
+        self.assertEqual(caja(v, margen=0, recorte=0), (50, 20, 100, 20))
 
-    def test_cuadro_ignora_manchas_sueltas(self):
+    def test_caja_ignora_manchas_sueltas(self):
         v = np.zeros((1000, 1000), bool)
         v[400:600, 400:600] = True
         v[5, 5] = True                                                # una mancha lejana
-        x0, y0, lado = cuadro(v, margen=0)
+        x0, y0, ancho, alto = caja(v, margen=0)
         self.assertGreater(x0, 300)
-        self.assertLess(lado, 260)
+        self.assertLess(max(ancho, alto), 260)
 
-    def test_cuadro_sin_agua_es_central(self):
-        self.assertEqual(cuadro(np.zeros((10, 30), bool)), (10, 0, 10))
+    def test_caja_sin_agua_es_todo(self):
+        self.assertEqual(caja(np.zeros((10, 30), bool)), (0, 0, 30, 10))
 
     def test_elegidas(self):
         capas = [{'zona': 'z', 'sensor': 'S2', 'tipo': 'mensual', 'periodo': '2026-09', 'variable': v}
@@ -83,10 +81,11 @@ class VistasTests(unittest.TestCase):
             self.assertEqual(v['ruta'], '2026-09/vistas/z/S2/mensual/TUR_Nechad2009_665.webp')
             self.assertAlmostEqual(v['cobertura'], 0.25, places=1)
             im = Image.open(salida/v['ruta'])
-            self.assertEqual(im.size, (64, 64))
+            self.assertEqual(im.size, (64, 26))                       # 300×100 de agua + el mismo margen a cada lado
+            self.assertEqual((v['ancho'], v['alto']), im.size)
             self.assertEqual(im.mode, 'RGBA')
-            self.assertEqual(im.getpixel((0, 0))[3], 0)               # esquina fuera del agua: transparente
-            self.assertEqual(im.getpixel((32, 32))[3], 255)
+            self.assertEqual(im.getpixel((0, 0))[3], 0)               # margen fuera del agua: transparente
+            self.assertEqual(im.getpixel((32, 10))[3], 255)
             o, s, e, n = v['caja_wgs84']
             self.assertTrue(-66 < o < e < -65 and 18 < s < n < 19)
             self.assertEqual(json.loads((salida/'ultimo.json').read_text())['vistas'], lista)

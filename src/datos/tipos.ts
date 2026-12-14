@@ -30,6 +30,8 @@ export interface Vista {
   bytes: number;
   cobertura: number;        // fracción 0–1 de píxeles con valor en toda la capa
   caja_wgs84: [number, number, number, number];
+  ancho?: number;           // píxeles del WebP; ausentes en las vistas cuadradas anteriores al recorte al agua
+  alto?: number;
 }
 
 export interface Manifiesto {

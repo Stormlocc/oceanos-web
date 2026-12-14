@@ -1,8 +1,9 @@
-"""Vistas del mes: cada capa publicada pintada como WebP cuadrado, con la misma rampa que el visor.
+"""Vistas del mes: cada capa publicada pintada como WebP recortado al agua, con la misma rampa que el visor.
 
 Las escalas (rampa, dominio, log o lineal) vienen de src/datos/escalas.json, que también usa el sitio.
 Se pintan la turbidez, la clorofila preferida y el Kd490 mensuales, la turbidez de cada escena diaria y el FAI de
-cada sargazo diario. El píxel sin dato queda transparente. La imagen es un cuadrado alrededor del agua válida.
+cada sargazo diario. El píxel sin dato queda transparente. La imagen es el rectángulo justo alrededor del agua
+válida (con un margen), así que una costa horizontal da una lámina horizontal; su lado mayor mide LADO.
 """
 import json
 from pathlib import Path
@@ -60,37 +61,34 @@ def colorear(valores, escala):
     return rgba
 
 
-def cuadro(validos, margen=MARGEN, recorte=RECORTE):
-    """(x0, y0, lado) del cuadrado, en celdas de `validos`, que contiene el agua válida con un margen.
+def caja(validos, margen=MARGEN, recorte=RECORTE):
+    """(x0, y0, ancho, alto) del rectángulo, en celdas de `validos`, que contiene el agua válida con un margen.
 
     `recorte` deja fuera esa fracción de píxeles sueltos en cada borde (percentiles), para que unas pocas manchas
     lejanas no achiquen el mapa. Puede salirse del arreglo: lo que cae fuera se pinta transparente.
-    Sin agua válida, el cuadrado central.
+    Sin agua válida, todo el arreglo.
     """
     alto, ancho = validos.shape
     filas, cols = np.nonzero(validos)
     if not filas.size:
-        lado = min(alto, ancho)
-        return (ancho-lado)//2, (alto-lado)//2, lado
+        return 0, 0, ancho, alto
     q = (100*recorte, 100*(1-recorte))
     y0, y1 = np.floor(np.percentile(filas, q[0])), np.ceil(np.percentile(filas, q[1]))+1
     x0, x1 = np.floor(np.percentile(cols, q[0])), np.ceil(np.percentile(cols, q[1]))+1
-    lado = int(np.ceil(max(y1-y0, x1-x0)*(1+2*margen)))
-    cx, cy = (x0+x1)/2, (y0+y1)/2
-    return int(round(cx-lado/2)), int(round(cy-lado/2)), lado
+    m = margen*max(y1-y0, x1-x0)                     # el mismo margen en los cuatro lados
+    return int(x0-m), int(y0-m), int(np.ceil(x1-x0+2*m)), int(np.ceil(y1-y0+2*m))
 
 
-def leer(banda, x0, y0, lado, salida):
-    """Lee la ventana cuadrada (en píxeles del nivel completo) remuestreada a salida×salida; fuera del raster, NaN."""
-    ancho, alto = banda.XSize, banda.YSize
-    escala = salida/lado
-    out = np.full((salida, salida), np.nan, np.float32)
-    ix0, iy0, ix1, iy1 = max(0, x0), max(0, y0), min(ancho, x0+lado), min(alto, y0+lado)
+def leer(banda, x0, y0, ancho, alto, sw, sh):
+    """Lee la ventana (en píxeles del nivel completo) remuestreada a sw×sh; fuera del raster, NaN."""
+    out = np.full((sh, sw), np.nan, np.float32)
+    ix0, iy0, ix1, iy1 = max(0, x0), max(0, y0), min(banda.XSize, x0+ancho), min(banda.YSize, y0+alto)
     if ix1 <= ix0 or iy1 <= iy0:
         return out
-    ox0, oy0 = int(round((ix0-x0)*escala)), int(round((iy0-y0)*escala))
-    ow = max(1, min(salida-ox0, int(round((ix1-ix0)*escala))))
-    oh = max(1, min(salida-oy0, int(round((iy1-iy0)*escala))))
+    ex, ey = sw/ancho, sh/alto
+    ox0, oy0 = int(round((ix0-x0)*ex)), int(round((iy0-y0)*ey))
+    ow = max(1, min(sw-ox0, int(round((ix1-ix0)*ex))))
+    oh = max(1, min(sh-oy0, int(round((iy1-iy0)*ey))))
     datos = banda.ReadAsArray(ix0, iy0, ix1-ix0, iy1-iy0, buf_xsize=ow, buf_ysize=oh).astype(np.float32)
     nodata = banda.GetNoDataValue()
     if nodata is not None and np.isfinite(nodata):
@@ -99,11 +97,11 @@ def leer(banda, x0, y0, lado, salida):
     return out
 
 
-def caja_wgs84(dataset, x0, y0, lado):
-    """[oeste, sur, este, norte] en grados de la ventana cuadrada."""
+def caja_wgs84(dataset, x0, y0, ancho, alto):
+    """[oeste, sur, este, norte] en grados de la ventana."""
     gt = dataset.GetGeoTransform()
-    xs = (gt[0]+x0*gt[1], gt[0]+(x0+lado)*gt[1])
-    ys = (gt[3]+y0*gt[5], gt[3]+(y0+lado)*gt[5])
+    xs = (gt[0]+x0*gt[1], gt[0]+(x0+ancho)*gt[1])
+    ys = (gt[3]+y0*gt[5], gt[3]+(y0+alto)*gt[5])
     origen = osr.SpatialReference(); origen.ImportFromWkt(dataset.GetProjection())
     destino = osr.SpatialReference(); destino.ImportFromEPSG(4326)
     destino.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
@@ -114,23 +112,27 @@ def caja_wgs84(dataset, x0, y0, lado):
 
 
 def pintar(cog, escala, salida, lado=LADO):
-    """Pinta un COG como WebP cuadrado en `salida`; devuelve {'cobertura', 'caja_wgs84'}.
+    """Pinta un COG como WebP recortado al agua en `salida`; devuelve cobertura, caja_wgs84, ancho y alto.
 
-    `cobertura` es la fracción de píxeles con valor en toda la capa (lectura reducida).
+    `cobertura` es la fracción de píxeles con valor en toda la capa (lectura reducida); el lado mayor mide `lado`.
     """
     dataset = gdal.Open(str(cog))
     banda = dataset.GetRasterBand(1)
     f = max(banda.XSize, banda.YSize)/MUESTRA
     mw, mh = max(1, round(banda.XSize/f)), max(1, round(banda.YSize/f))
-    muestra = leer(banda, 0, 0, max(banda.XSize, banda.YSize), max(mw, mh))[:mh, :mw]
+    muestra = leer(banda, 0, 0, banda.XSize, banda.YSize, mw, mh)
     validos = np.isfinite(muestra)
-    cx, cy, cl = cuadro(validos)
-    x0, y0, l = int(cx*f), int(cy*f), max(1, int(round(cl*f)))
-    valores = leer(banda, x0, y0, l, lado)
+    cx, cy, cw, ch = caja(validos)
+    x0, y0 = int(cx*f), int(cy*f)
+    w, h = max(1, int(round(cw*f))), max(1, int(round(ch*f)))
+    e = lado/max(w, h)
+    sw, sh = max(1, round(w*e)), max(1, round(h*e))
+    valores = leer(banda, x0, y0, w, h, sw, sh)
     salida = Path(salida)
     salida.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(colorear(valores, escala), 'RGBA').save(salida, 'WEBP', quality=82, method=6)
-    return {'cobertura': round(float(validos.mean()), 4), 'caja_wgs84': caja_wgs84(dataset, x0, y0, l)}
+    return {'cobertura': round(float(validos.mean()), 4), 'caja_wgs84': caja_wgs84(dataset, x0, y0, w, h),
+            'ancho': sw, 'alto': sh}
 
 
 def preferida(capas, sensor):
