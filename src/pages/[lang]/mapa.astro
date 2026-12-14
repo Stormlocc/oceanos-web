@@ -38,11 +38,10 @@ const iconoFamilia: Record<string, string> = { turbidez: 'v-turbidez', clorofila
         <h3 class="panel-t2">{t(lang, 'mapa.satelite')}</h3>
         <div class="sensores" role="radiogroup" aria-label={t(lang, 'mapa.satelite')}>
           {SENSORES.map((s) => (
-            <button type="button" role="radio" aria-checked="false" data-sensor={s.id}><b>{s.nombre.replace(' 8/9', '').replace('Sentinel-3 ', '')}</b><span class="mono">{s.detalle}</span></button>
+            <button type="button" role="radio" aria-checked="false" data-sensor={s.id} class={s.id === 'Fusion' ? 'fusion' : undefined}><b>{s.id === 'Fusion' ? t(lang, 'mapa.fase2') : s.nombre.replace(' 8/9', '').replace('Sentinel-3 ', '')}</b><span class="mono">{s.id === 'Fusion' ? t(lang, 'mapa.fase2.txt') : s.detalle}</span></button>
           ))}
         </div>
         <p class="motivo" data-motivo hidden></p>
-        <p class="fase2"><span>{t(lang, 'mapa.fase2')}</span><span>{t(lang, 'mapa.fase2.txt')}</span></p>
         <h3 class="panel-t2">{t(lang, 'mapa.zona')}</h3>
         <div class="zonas">
           {ZONAS.map((z) => <button type="button" data-zona={z.id} aria-pressed="false">{z.nombre}</button>)}

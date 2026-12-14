@@ -10,6 +10,8 @@ from .subir import upload_web
 from .vistas import vistas
 
 FAMILIES = {'S2': 'sentinel2', 'Landsat': 'landsat', 'OLCI': 'olci'}
+# Fusión multisensor de OCEANOS (fase 2): no tiene perfil propio, sale de los compuestos del catálogo.
+SENSORS = (*FAMILIES, 'Fusion')
 
 
 def size(nbytes):
@@ -24,7 +26,7 @@ def parser():
     cmd.add_argument('--storage', type=Path, default=Path('datos-locales/storage'), help='storage de OCEANOS (solo lectura)')
     cmd.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta de salida')
     cmd.add_argument('--mes', metavar='AAAA-MM', help='mes a publicar. Por defecto el último con compuesto mensual')
-    cmd.add_argument('--sensor', nargs='+', choices=list(FAMILIES), help='sensores a publicar. Por defecto todos')
+    cmd.add_argument('--sensor', nargs='+', choices=list(SENSORS), help='sensores a publicar. Por defecto todos')
     vi = commands.add_parser('vistas', help='pinta las vistas del mes (WebP) y las añade a ultimo.json (sin red)')
     vi.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
     up = commands.add_parser('subir', help='sube la carpeta web al bucket (COG, luego ultimo.json, y borra lo viejo)')
@@ -38,8 +40,9 @@ def parser():
 
 
 def exportar(args):
-    sensors = args.sensor or list(FAMILIES)
-    configs = [profile(PROFILE, FAMILIES[s]) for s in sensors]
+    sensors = args.sensor or list(SENSORS)
+    # Con solo --sensor Fusion, el perfil de S2 sirve para el AOI; export no recalcula sus escenas diarias.
+    configs = [profile(PROFILE, FAMILIES[s]) for s in sensors if s in FAMILIES] or [profile(PROFILE, 'sentinel2')]
     catalog = abrir_catalogo(args.storage)
     try:
         manifest = export(catalog, configs[0]['aoi']['id'], args.salida, args.mes, configs=configs, sensors=sensors)

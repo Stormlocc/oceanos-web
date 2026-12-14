@@ -171,6 +171,29 @@ class ExportarTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             export(self.cat, AOI, self.out, month='2020-01')
 
+    def test_superimage_month_and_dates_are_published_as_fusion(self):
+        # Fusión de OCEANOS (fase 2): compuesto mensual y fusión «a la fecha», con sensor y fecha de origen.
+        origin = np.where(np.isfinite(self.values), 1, 0).astype(np.uint8)
+        for kind, period, method in (('mensual', '2026-09', 'media_ponderada'), ('a_la_fecha', '2026-09-21', 'mas_reciente')):
+            folder = Path('superimagen')/'calidad_agua'/'fajardo_culebra'/'Fusion'/kind/period/method
+            (self.storage/folder).mkdir(parents=True)
+            for name in ('TUR_Nechad2009', 'chl_oc', 'Rrs_490'):
+                write_cog(self.storage/folder/(name+'.tif'), [self.values], GRID, metadata={'unidades': 'FNU'})
+            write_cog(self.storage/folder/'sensor_origen.tif', [origin], GRID, data_type=gdal.GDT_Byte, nodata=0)
+            write_cog(self.storage/folder/'fecha_origen.tif', [np.where(origin > 0, 20260920, 0).astype(np.int32)], GRID,
+                      data_type=gdal.GDT_Int32, nodata=0)
+            self.cat.record_composite(kind, method, AOI, 'fajardo_culebra', 'Fusion', period, str(folder), 'f', 1, [], {})
+        manifest = export(self.cat, AOI, self.out)
+        fused = {(l['tipo'], l['periodo'], l['variable']) for l in manifest['capas'] if l['sensor'] == 'Fusion'}
+        self.assertEqual(fused, {(tipo, periodo, v) for tipo, periodo in (('mensual', '2026-09'), ('escena_diaria', '2026-09-21'))
+                                 for v in ('TUR_Nechad2009', 'chl_oc', 'sensor_origen', 'fecha_origen')})
+        self.assertEqual(manifest['dias']['fajardo_culebra/Fusion'], ['2026-09-21'])
+        day = next(l for l in manifest['capas'] if l['sensor'] == 'Fusion' and l['tipo'] == 'escena_diaria'
+                   and l['variable'] == 'fecha_origen')
+        self.assertEqual(day['ruta'], '2026-09/fajardo_culebra/Fusion/escena_diaria/2026-09-21/fecha_origen.tif')
+        dates = gdal.Open(str(self.out/day['ruta'])).ReadAsArray()
+        self.assertEqual(set(np.unique(dates).tolist()), {0, 20260920})   # entera y exacta
+
     def test_landsat_oc2_is_published(self):
         from oceanos.web import selected
         from exportador.capas import VARIABLES

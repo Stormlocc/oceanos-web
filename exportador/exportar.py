@@ -11,11 +11,19 @@ from .capas import COUNTS, DAILY_VARIABLES, VARIABLES, summary, web_cog
 from .diario import METODO, daily_scenes
 
 
+# Fusión multisensor de OCEANOS (fase 2): sensor propio en el manifiesto.
+FUSION = 'Fusion'
+
+
 def layer_names(folder, kind):
     """Variables de una carpeta de OCEANOS que se publican según el tipo de compuesto."""
     if kind == 'mensual':
         return sorted(p.stem for p in folder.glob('*.tif') if selected(p.stem, (*VARIABLES, *COUNTS)))
-    return [name for name in ('fai', 'escena_origen') if (folder/(name+'.tif')).is_file()]
+    if kind == 'escena_diaria':
+        # Fusión a la fecha: variables diarias y de qué satélite y día viene cada píxel.
+        return sorted(p.stem for p in folder.glob('*.tif')
+                      if selected(p.stem, DAILY_VARIABLES) or p.stem in ('sensor_origen', 'fecha_origen'))
+    return [name for name in ('fai', 'escena_origen', 'sensor_origen') if (folder/(name+'.tif')).is_file()]
 
 
 def rows(catalog, aoi, month, method, sensors):
@@ -24,7 +32,11 @@ def rows(catalog, aoi, month, method, sensors):
                                  'ORDER BY zona, sensor', (aoi, month, method)).fetchall()
     daily = catalog.db.execute("SELECT * FROM compuestos WHERE tipo='sargazo_diario' AND aoi=? AND periodo LIKE ? "
                                'ORDER BY zona, sensor, periodo', (aoi, month+'-%')).fetchall()
-    both = [(r, 'mensual') for r in monthly] + [(r, 'sargazo_diario') for r in daily]
+    # La fusión «a la fecha» de OCEANOS es el día de la fusión: se publica como escena diaria.
+    snapshots = catalog.db.execute("SELECT * FROM compuestos WHERE tipo='a_la_fecha' AND aoi=? AND sensor=? "
+                                   'AND periodo LIKE ? ORDER BY zona, periodo', (aoi, FUSION, month+'-%')).fetchall()
+    both = ([(r, 'mensual') for r in monthly] + [(r, 'sargazo_diario') for r in daily]
+            + [(r, 'escena_diaria') for r in snapshots])
     return [(r, kind) for r, kind in both if not sensors or r['sensor'] in sensors]
 
 
@@ -64,6 +76,12 @@ def layer_entry(catalog_row, kind, name, source, relative, month, staging, resum
 def export_layer(catalog, row, kind, name, month, staging):
     """Escribe una capa de un compuesto de OCEANOS como COG web y devuelve su entrada del manifiesto."""
     folder = catalog.storage/row['carpeta']
+    if kind == 'escena_diaria':
+        relative = Path(row['zona'], row['sensor'], kind, row['periodo'], name+'.tif')
+        info = {'zona': row['zona'], 'sensor': row['sensor'], 'periodo': row['periodo'], 'metodo': row['metodo'],
+                'n_escenas': row['n_escenas'], 'escenas': scenes(catalog, row['id'])}
+        source = folder/(name+'.tif')
+        return layer_entry(info, kind, name, source, relative, month, staging, summary(source), units(source))
     parts = [row['zona'], row['sensor'], kind] + ([row['periodo']] if kind != 'mensual' else [])
     relative = Path(*parts)/(name+'.tif')
     info = {'zona': row['zona'], 'sensor': row['sensor'], 'periodo': row['periodo'], 'metodo': row['metodo'],
@@ -93,10 +111,17 @@ def export_daily(catalog, config, month, staging, trabajo):
 
 
 def days(catalog, aoi, month, layers):
-    """Fechas con productos OK en el mes de cada zona/sensor publicado."""
+    """Fechas con productos OK en el mes de cada zona/sensor publicado; en la fusión, las fechas fusionadas."""
     pairs = sorted({(l['zona'], l['sensor']) for l in layers})
-    return {f'{zone}/{sensor}': sorted({p['fecha'] for p in catalog.products(aoi, zone, sensor, month+'-01', last_day(month))})
-            for zone, sensor in pairs}
+    found = {}
+    for zone, sensor in pairs:
+        if sensor == FUSION:
+            found[f'{zone}/{sensor}'] = sorted({l['periodo'] for l in layers if l['zona'] == zone and l['sensor'] == sensor
+                                                and l['tipo'] in ('escena_diaria', 'sargazo_diario')})
+        else:
+            found[f'{zone}/{sensor}'] = sorted({p['fecha'] for p in catalog.products(aoi, zone, sensor, month+'-01',
+                                                                                     last_day(month))})
+    return found
 
 
 GENERATED = re.compile(r'^(\d{4}-\d{2}(\.parcial)?|\.trabajo)$')

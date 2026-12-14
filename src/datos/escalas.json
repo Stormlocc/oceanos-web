@@ -112,6 +112,10 @@
   "OLCI": [
    "chl_oc4",
    "chl_ci"
+  ],
+  "Fusion": [
+   "chl_oc",
+   "chl_ci"
   ]
  }
 }

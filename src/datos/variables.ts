@@ -27,7 +27,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     nombre: { es: 'Turbidez', en: 'Turbidity' },
     unidad: 'FNU', escala: ESCALAS.turbidez.escala as 'log' | 'lineal', dominio: ESCALAS.turbidez.dominio as [number, number],
     rampa: ESCALAS.turbidez.rampa,
-    sensores: ['S2', 'Landsat', 'OLCI'],
+    sensores: ['S2', 'Landsat', 'OLCI', 'Fusion'],
   },
   sedimentos: {
     id: 'sedimentos',
@@ -35,7 +35,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     nombre: { es: 'Sedimentos en suspensión', en: 'Suspended sediment' },
     unidad: 'g/m³', escala: ESCALAS.sedimentos.escala as 'log' | 'lineal', dominio: ESCALAS.sedimentos.dominio as [number, number],
     rampa: ESCALAS.sedimentos.rampa,
-    sensores: ['S2', 'Landsat', 'OLCI'],
+    sensores: ['S2', 'Landsat', 'OLCI', 'Fusion'],
   },
   clorofila: {
     id: 'clorofila',
@@ -43,7 +43,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     nombre: { es: 'Clorofila', en: 'Chlorophyll' },
     unidad: 'mg/m³', escala: ESCALAS.clorofila.escala as 'log' | 'lineal', dominio: ESCALAS.clorofila.dominio as [number, number],
     rampa: ESCALAS.clorofila.rampa,
-    sensores: ['S2', 'Landsat', 'OLCI'],
+    sensores: ['S2', 'Landsat', 'OLCI', 'Fusion'],
   },
   ndci: {
     id: 'ndci',
@@ -52,7 +52,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     unidad: '', escala: ESCALAS.ndci.escala as 'log' | 'lineal', dominio: ESCALAS.ndci.dominio as [number, number],
     rampa: ESCALAS.ndci.rampa,
     sensores: ['S2', 'OLCI'],
-    motivo: { es: 'Landsat no tiene la banda del borde rojo que usa el NDCI.', en: 'Landsat lacks the red-edge band NDCI needs.' },
+    motivo: { es: 'Landsat no tiene la banda del borde rojo que usa el NDCI, y la superimagen no lo fusiona.', en: 'Landsat lacks the red-edge band NDCI needs, and the superimage does not merge it.' },
   },
   luz: {
     id: 'luz',
@@ -60,7 +60,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     nombre: { es: 'Atenuación de la luz (Kd490)', en: 'Light attenuation (Kd490)' },
     unidad: 'm⁻¹', escala: ESCALAS.luz.escala as 'log' | 'lineal', dominio: ESCALAS.luz.dominio as [number, number],
     rampa: ESCALAS.luz.rampa,
-    sensores: ['S2', 'Landsat'],
+    sensores: ['S2', 'Landsat', 'Fusion'],
     motivo: { es: 'OCEANOS no calcula Kd490 para OLCI.', en: 'OCEANOS does not compute Kd490 for OLCI.' },
   },
   sargazo: {
@@ -69,7 +69,7 @@ export const FAMILIAS: Record<Familia, DefFamilia> = {
     nombre: { es: 'Sargazo (FAI)', en: 'Sargassum (FAI)' },
     unidad: '', escala: ESCALAS.sargazo.escala as 'log' | 'lineal', dominio: ESCALAS.sargazo.dominio as [number, number],
     rampa: ESCALAS.sargazo.rampa,
-    sensores: ['S2', 'Landsat'],
+    sensores: ['S2', 'Landsat', 'Fusion'],
     motivo: { es: 'OCEANOS no calcula el FAI para OLCI.', en: 'OCEANOS does not compute FAI for OLCI.' },
   },
 };
@@ -80,7 +80,7 @@ export const ORDEN_PANEL: Familia[] = ['turbidez', 'clorofila', 'luz', 'sargazo'
 export const ALGORITMOS_CLOROFILA: Record<Sensor, string[]> = ESCALAS._clorofila_preferida;
 
 export const NOMBRE_ALGORITMO: Record<string, string> = {
-  chl_oc2: 'OC2', chl_oc2f: 'OC2', chl_oc3: 'OC3', chl_oc4: 'OC4', chl_ci: 'CI (Hu)', chl_re_gons: 'Gons',
+  chl_oc: 'OC3/OC4', chl_oc2: 'OC2', chl_oc2f: 'OC2', chl_oc3: 'OC3', chl_oc4: 'OC4', chl_ci: 'CI (Hu)', chl_re_gons: 'Gons',
   TUR_Nechad2009: 'Nechad 2009', SPM_Nechad2010: 'Nechad 2010', fai: 'FAI', ndci: 'NDCI', qaa_v6_Kd_490: 'QAA v6',
 };
 

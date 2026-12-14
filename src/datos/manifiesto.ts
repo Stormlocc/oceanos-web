@@ -4,6 +4,8 @@ import { ALGORITMOS_CLOROFILA, familiaDe, FAMILIAS, type Familia } from './varia
 import { profundidadLuz } from './luz';
 
 export const ORDEN_SENSORES: Sensor[] = ['S2', 'Landsat', 'OLCI'];
+/** Sensores del visor: los tres satélites y la superimagen fusionada (fase 2). */
+export const SENSORES_VISOR: Sensor[] = [...ORDEN_SENSORES, 'Fusion'];
 
 export function capasDe(m: Manifiesto, zona: string, sensor: Sensor, tipo: TipoCapa, periodo?: string): Capa[] {
   return m.capas.filter((c) => c.zona === zona && c.sensor === sensor && c.tipo === tipo && (periodo === undefined || c.periodo === periodo));
@@ -45,9 +47,15 @@ export function capaPara(m: Manifiesto, s: Seleccion): Capa | null {
   return capas.find((c) => c.variable === variable) ?? null;
 }
 
-/** Capa auxiliar del compuesto (n_observaciones, fecha_origen). */
-export function auxiliar(m: Manifiesto, zona: string, sensor: Sensor, variable: 'n_observaciones' | 'fecha_origen'): Capa | null {
+/** Capa auxiliar del compuesto (n_observaciones, fecha_origen; sensor_origen en la superimagen). */
+export function auxiliar(m: Manifiesto, zona: string, sensor: Sensor, variable: 'n_observaciones' | 'fecha_origen' | 'sensor_origen'): Capa | null {
   return capasDe(m, zona, sensor, 'mensual', m.mes).find((c) => c.variable === variable) ?? null;
+}
+
+/** Capa de origen de la superimagen (sensor_origen, fecha_origen) del mes o de un día. */
+export function origen(m: Manifiesto, zona: string, variable: 'sensor_origen' | 'fecha_origen', dia?: string, sargazo = false): Capa | null {
+  const tipo: TipoCapa = dia ? (sargazo ? 'sargazo_diario' : 'escena_diaria') : 'mensual';
+  return capasDe(m, zona, 'Fusion', tipo, dia ?? m.mes).find((c) => c.variable === variable) ?? null;
 }
 
 export function existeFamilia(m: Manifiesto, zona: string, sensor: Sensor, familia: Familia): boolean {
@@ -61,14 +69,18 @@ export interface Dia {
   cobertura: number;       // 0–1, relativa al mejor día del mes para esa zona y sensor
 }
 
-/** Días del mes con escena, para la línea de tiempo. */
+/**
+ * Días del mes con escena, para la línea de tiempo.
+ * En la superimagen las fechas son productos (fusión a la fecha o sargazo del día), no pasadas:
+ * un día sin capa de esa familia no es "pasada sin agua", así que no se muestra.
+ */
 export function diasDe(m: Manifiesto, zona: string, sensor: Sensor, familia: Familia, variable?: string): Dia[] {
   const fechas = m.dias[`${zona}/${sensor}`] ?? [];
   const dias = fechas.map((fecha) => {
     const capa = capaPara(m, { zona, sensor, familia, variable, dia: fecha });
     const n = capa?.resumen?.n_validos ?? 0;
     return { fecha, capa, n };
-  });
+  }).filter((d) => sensor !== 'Fusion' || d.capa);
   const max = Math.max(1, ...dias.map((d) => d.n));
   return dias.map(({ n, ...d }) => ({ ...d, cobertura: n / max }));
 }

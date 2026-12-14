@@ -17,7 +17,7 @@ export interface Estado {
 }
 
 const FAMILIAS: Familia[] = ['turbidez', 'sedimentos', 'clorofila', 'ndci', 'luz', 'sargazo'];
-const SENSORES: Sensor[] = ['S2', 'Landsat', 'OLCI'];
+const SENSORES: Sensor[] = ['S2', 'Landsat', 'OLCI', 'Fusion'];
 const BASES = ['satelite', 'claro', 'oscuro'] as const;
 
 export const POR_DEFECTO: Estado = { zona: 'ponce_guayanilla', sensor: 'S2', familia: 'turbidez', opacidad: 0.9, base: 'oscuro' };

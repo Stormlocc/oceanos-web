@@ -6,7 +6,7 @@ import { tabla, gradienteCss, type Estilo } from './color';
 import { aMercator, EXT } from './teselas';
 import { valoresDentro, estadisticas, areaKm2, csv, type Punto } from './area';
 import { buscar } from './lugares';
-import { capaPara, auxiliar, existeFamilia, diasDe, variablesDe, capasDe } from '../datos/manifiesto';
+import { capaPara, auxiliar, existeFamilia, diasDe, variablesDe, capasDe, origen, SENSORES_VISOR } from '../datos/manifiesto';
 import { FAMILIAS, ORDEN_PANEL, etiqueta, umbralesDe, posicion, cifra, nombreAlgoritmo, type Familia } from '../datos/variables';
 import { profundidadLuz } from '../datos/luz';
 import { ZONAS, SENSORES, zonaPorId } from '../datos/zonas';
@@ -33,7 +33,10 @@ const mesNombre = (mes: string) => { const [a, n] = mes.split('-'); return lang 
 const mesCorto = (mes: string) => tt(`mes.${mes.slice(5, 7)}`).slice(0, 3);
 const diaNombre = (f: string) => { const [, n, d] = f.split('-'); return lang === 'es' ? `${Number(d)} de ${tt(`mes.${n}`)}` : `${tt(`mes.${n}`)} ${Number(d)}`; };
 const coordTxt = (lon: number, lat: number) => `${cifra(Math.abs(lat), lang, 4)}° ${lat >= 0 ? 'N' : 'S'}, ${cifra(Math.abs(lon), lang, 4)}° ${lon < 0 ? (lang === 'es' ? 'O' : 'W') : 'E'}`;
-const sensorTxt = (s: Sensor) => { const d = SENSORES.find((x) => x.id === s)!; return `${d.nombre} ${d.detalle}`; };
+const sensorTxt = (s: Sensor) => { const d = SENSORES.find((x) => x.id === s)!; return `${s === 'Fusion' ? tt('mapa.fase2') : d.nombre} ${d.detalle}`; };
+// sensor_origen de la superimagen: 1 S2, 2 Landsat, 3 OLCI.
+const SENSOR_DE_CODIGO: Record<number, Sensor> = { 1: 'S2', 2: 'Landsat', 3: 'OLCI' };
+const fechaDeCodigo = (v: number | null) => (v ? `${String(v).slice(0, 4)}-${String(v).slice(4, 6)}-${String(v).slice(6, 8)}` : null);
 const fechaDeEscena = (id: string) => { const r = /(20\d{2})(\d{2})(\d{2})/.exec(id); return r ? `${r[1]}-${r[2]}-${r[3]}` : null; };
 
 let avisoT = 0;
@@ -184,7 +187,7 @@ function pintarPanel() {
     b.setAttribute('aria-disabled', String(!ok));
     b.title = ok ? sensorTxt(s) : (familiaDef(estado.familia).motivo?.[lang] ?? tt('mapa.no_disponible'));
   }
-  const noSensor = (['S2', 'Landsat', 'OLCI'] as Sensor[]).filter((s) => !familiaDef(estado.familia).sensores.includes(s));
+  const noSensor = SENSORES_VISOR.filter((s) => !familiaDef(estado.familia).sensores.includes(s));
   const motivo = $('[data-motivo]');
   motivo.hidden = noSensor.length === 0;
   motivo.textContent = noSensor.length ? familiaDef(estado.familia).motivo?.[lang] ?? '' : '';
@@ -245,7 +248,10 @@ function pintarLeyenda(capa: Capa | null) {
       pals.innerHTML = items.join('');
     } else pals.innerHTML = '';
   }
-  $('[data-l-metodo]').textContent = obs || !estado.dia ? tt('mapa.compuesto') : estado.familia === 'sargazo' ? tt('mapa.sargazo_dia', { dia: diaNombre(estado.dia) }) : tt('mapa.escena_dia', { dia: diaNombre(estado.dia) });
+  const fusion = estado.sensor === 'Fusion' && !obs;
+  $('[data-l-metodo]').textContent = obs || !estado.dia ? tt(fusion ? 'mapa.superimagen_mes' : 'mapa.compuesto')
+    : estado.familia === 'sargazo' ? tt('mapa.sargazo_dia', { dia: diaNombre(estado.dia) })
+    : tt(fusion ? 'mapa.superimagen_dia' : 'mapa.escena_dia', { dia: diaNombre(estado.dia) });
 }
 
 // ───────────── línea de tiempo
@@ -306,7 +312,7 @@ function alternarPlay(forzarPausa = false) {
 let zonaPintada = '';
 function normalizar() {
   if (!existeFamilia(m, estado.zona, estado.sensor, estado.familia)) {
-    const otro = (['S2', 'Landsat', 'OLCI'] as Sensor[]).find((s) => existeFamilia(m, estado.zona, s, estado.familia));
+    const otro = SENSORES_VISOR.find((s) => existeFamilia(m, estado.zona, s, estado.familia));
     if (otro) { aviso(`${familiaDef(estado.familia).motivo?.[lang] ?? ''} ${sensorTxt(otro)}.`.trim()); estado.sensor = otro; }
     else estado.familia = 'turbidez';
   }
@@ -417,10 +423,25 @@ async function mostrarPixel(lon: number, lat: number, x: number, y: number) {
         const fecha = fo ? `${String(fo).slice(0, 4)}-${String(fo).slice(4, 6)}-${String(fo).slice(6, 8)}` : null;
         const txt = n === 1 ? tt('pixel.obs1', { mes: tt(`mes.${m.mes.slice(5)}`), fecha: fecha ? diaNombre(fecha) : '—' }) : tt('pixel.obs', { n, mes: tt(`mes.${m.mes.slice(5)}`), fecha: fecha ? diaNombre(fecha) : '—' });
         partes.push(`<p class="f-txt">${esc(txt)}</p>`); copia += `\n${txt}`;
-      } else if (estado.dia) partes.push(`<p class="f-txt">${esc(tt('pixel.escena', { fecha: diaNombre(estado.dia) }))}</p>`);
+      } else if (estado.dia && estado.sensor !== 'Fusion') partes.push(`<p class="f-txt">${esc(tt('pixel.escena', { fecha: diaNombre(estado.dia) }))}</p>`);
+    }
+    // Superimagen: de qué satélite y de qué día viene este píxel.
+    if (estado.sensor === 'Fusion' && v !== null) {
+      const cs = origen(m, estado.zona, 'sensor_origen', estado.dia, estado.familia === 'sargazo');
+      const cf = estado.familia === 'sargazo' || !estado.dia ? null : origen(m, estado.zona, 'fecha_origen', estado.dia);
+      const [so, fd] = await Promise.all([cs ? fuente.valorEn(cs, lon, lat).catch(() => null) : null,
+                                          cf ? fuente.valorEn(cf, lon, lat).catch(() => null) : null]);
+      if (yo !== consulta) return;
+      const sat = so ? SENSOR_DE_CODIGO[Math.round(so)] : undefined;
+      const fecha = fechaDeCodigo(fd ? Math.round(fd) : null) ?? (estado.familia === 'sargazo' ? estado.dia ?? null : null);
+      if (sat) {
+        // En el mes el valor es el compuesto de ese satélite (la fecha ya va en la línea de observaciones).
+        const txt = estado.dia ? tt('pixel.origen', { sat: sensorTxt(sat), fecha: fecha ? diaNombre(fecha) : '—' }) : tt('pixel.origen_mes', { sat: sensorTxt(sat) });
+        partes.push(`<p class="f-txt">${esc(txt)}</p>`); copia += `\n${txt}`;
+      }
     }
     // El mismo punto en los otros satélites (mismo periodo).
-    const otros = (['S2', 'Landsat', 'OLCI'] as Sensor[]).filter((s) => s !== estado.sensor && existeFamilia(m, estado.zona, s, estado.familia));
+    const otros = SENSORES_VISOR.filter((s) => s !== estado.sensor && existeFamilia(m, estado.zona, s, estado.familia));
     const filas = await Promise.all(otros.map(async (s) => {
       const c = capaPara(m, { zona: estado.zona, sensor: s, familia: estado.familia, variable: estado.variable, dia: estado.dia });
       const val = c ? await fuente.valorEn(c, lon, lat).catch(() => null) : null;
@@ -507,7 +528,7 @@ async function cerrarArea() {
       const max = Math.max(...e.histograma.map((h) => h.n));
       partes.push(`<div class="histo" role="img" aria-label="${esc(tt('area.histograma'))}">${e.histograma.map((h) => `<i class="${h.desde >= corte ? 'sobre' : ''}" style="height:${((h.n / max) * 100).toFixed(1)}%" title="${cifra(h.desde, lang)}–${cifra(h.hasta, lang)}: ${h.n}"></i>`).join('')}</div>`);
       partes.push(`<p class="f-txt">${esc(tt('area.pixeles', { n: e.n.toLocaleString(lang) }))}</p>`);
-      if (v && v.res > (capa.sensor === 'S2' ? 11 : capa.sensor === 'Landsat' ? 33 : 330)) partes.push(`<p class="f-txt">${esc(tt('area.grande', { m: cifra(v.res, lang, 0) }))}</p>`);
+      if (v && v.res > (capa.sensor === 'S2' || capa.sensor === 'Fusion' ? 11 : capa.sensor === 'Landsat' ? 33 : 330)) partes.push(`<p class="f-txt">${esc(tt('area.grande', { m: cifra(v.res, lang, 0) }))}</p>`);
       const nombre = `water2coast_${estado.zona}_${estado.sensor}_${capa.variable}_${estado.dia ?? m.mes}.csv`;
       ultimoCsv = { nombre, texto: csv(vals, [`Water2Coast ${def.nombre[lang]} (${capa.variable}) ${u}`, `${sensorTxt(estado.sensor)} ${estado.dia ?? m.mes}`, `${tt('area.titulo')}: ${cifra(km2, lang, 3)} km²`, `poligono lon/lat: ${vertices.map((p) => p.map((x) => x.toFixed(5)).join(' ')).join(', ')}`, `n=${e.n} media=${e.media} mediana=${e.mediana} p10=${e.p10} p90=${e.p90}`]) };
       partes.push(`<div class="f-acciones"><button class="enlace" data-csv>${esc(tt('mapa.descargar.csv'))}</button></div>`);
@@ -531,7 +552,7 @@ function opcionesCortina(): { sensor: Sensor; familia: Familia } {
   const c = estado.cortina ?? {};
   let sensor = c.sensor ?? estado.sensor;
   let familia = c.familia ?? estado.familia;
-  if (sensor === estado.sensor && familia === estado.familia) sensor = (['S2', 'Landsat', 'OLCI'] as Sensor[]).find((s) => s !== estado.sensor && existeFamilia(m, estado.zona, s, estado.familia)) ?? sensor;
+  if (sensor === estado.sensor && familia === estado.familia) sensor = SENSORES_VISOR.find((s) => s !== estado.sensor && existeFamilia(m, estado.zona, s, estado.familia)) ?? sensor;
   if (!existeFamilia(m, estado.zona, sensor, familia)) familia = estado.familia;
   return { sensor, familia };
 }
@@ -620,7 +641,7 @@ function menuDescargar(b: HTMLElement) {
 
 function menuCortina(b: HTMLElement) {
   if (mapaB) { modoCortina(false); $('[data-menu]').hidden = true; return; }
-  const sensores = (['S2', 'Landsat', 'OLCI'] as Sensor[]).filter((s) => s !== estado.sensor && existeFamilia(m, estado.zona, s, estado.familia));
+  const sensores = SENSORES_VISOR.filter((s) => s !== estado.sensor && existeFamilia(m, estado.zona, s, estado.familia));
   const familias = ORDEN_PANEL.filter((f) => f !== estado.familia && existeFamilia(m, estado.zona, estado.sensor, f));
   const html = `<h3>${esc(tt('mapa.cortina.otro_sensor'))}</h3>${sensores.map((s) => `<button data-cs="${s}">${esc(sensorTxt(s))}</button>`).join('')}`
     + `<hr><h3>${esc(tt('mapa.cortina.otra_variable'))}</h3>${familias.map((f) => `<button data-cv="${f}">${esc(familiaDef(f).nombre[lang])}</button>`).join('')}`;

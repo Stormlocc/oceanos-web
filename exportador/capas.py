@@ -4,12 +4,12 @@ import numpy as np
 from osgeo import gdal
 
 # Variables de calidad de agua y sargazo que publica el sitio. Por prefijo si terminan en _.
-VARIABLES = ('TUR_', 'SPM_', 'chl_oc2', 'chl_oc2f', 'chl_oc3', 'chl_oc4', 'chl_re_gons', 'chl_ci', 'qaa_v6_Kd_490',
-             'ndci', 'fai', 'ndvi')
+VARIABLES = ('TUR_', 'SPM_', 'chl_oc', 'chl_oc2', 'chl_oc2f', 'chl_oc3', 'chl_oc4', 'chl_re_gons', 'chl_ci',
+             'qaa_v6_Kd_490', 'ndci', 'fai', 'ndvi')
 # Escenas diarias: las mismas variables sin los índices de sargazo.
 DAILY_VARIABLES = tuple(v for v in VARIABLES if v not in ('fai', 'ndvi'))
-# Capas del compuesto que acompañan a las variables.
-COUNTS = ('n_observaciones', 'fecha_origen')
+# Capas del compuesto que acompañan a las variables (`sensor_origen` solo en la fusión multisensor).
+COUNTS = ('n_observaciones', 'fecha_origen', 'sensor_origen')
 DISCRETE_NAMES = (*COUNTS, 'escena_origen')
 WEB_OPTIONS = ['TILING_SCHEME=GoogleMapsCompatible', 'COMPRESS=DEFLATE', 'PREDICTOR=YES', 'BLOCKSIZE=256',
                'OVERVIEWS=AUTO', 'BIGTIFF=IF_SAFER']

@@ -81,6 +81,16 @@ describe('manifiesto', () => {
     expect(Math.max(...d.map((x) => x.cobertura))).toBe(1);
     for (const x of d) if (!x.capa) expect(x.cobertura).toBe(0);
   });
+  it('superimagen: solo los días con capa de la familia (no son pasadas del satélite)', () => {
+    const capa = (tipo: 'escena_diaria' | 'sargazo_diario', periodo: string, variable: string) => ({
+      ...m.capas[0], zona: 'fajardo_culebra', sensor: 'Fusion' as const, tipo, periodo, variable,
+      resumen: { mediana: 1, p10: 1, p90: 1, p99: 1, maximo: 1, n_validos: 10 } });
+    const f: Manifiesto = { ...m, mes: '2026-01',
+      capas: [capa('escena_diaria', '2026-01-07', 'TUR_Nechad2009'), capa('sargazo_diario', '2026-01-03', 'fai')],
+      dias: { 'fajardo_culebra/Fusion': ['2026-01-03', '2026-01-07'] } };
+    expect(diasDe(f, 'fajardo_culebra', 'Fusion', 'turbidez').map((d) => d.fecha)).toEqual(['2026-01-07']);
+    expect(diasDe(f, 'fajardo_culebra', 'Fusion', 'sargazo').map((d) => d.fecha)).toEqual(['2026-01-03']);
+  });
   it('luz por zona: S2 primero, nunca OLCI', () => {
     const l = luzPorZona(m, 'ponce_guayanilla')!;
     expect(l.sensor).toBe('S2');

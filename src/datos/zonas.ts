@@ -20,4 +20,6 @@ export const SENSORES = [
   { id: 'S2', nombre: 'Sentinel-2', detalle: '10 m' },
   { id: 'Landsat', nombre: 'Landsat 8/9', detalle: '30 m' },
   { id: 'OLCI', nombre: 'Sentinel-3 OLCI', detalle: '300 m' },
+  // Superimagen (fase 2): el nombre visible sale de i18n (mapa.fase2); detalle = la grilla base.
+  { id: 'Fusion', nombre: 'Superimagen', detalle: '10 m' },
 ] as const;

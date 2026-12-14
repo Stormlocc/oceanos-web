@@ -53,7 +53,7 @@
 .sensores button[aria-checked='true'] span { color: var(--t900) }
 .sensores button[aria-disabled='true'] { opacity: .4; cursor: not-allowed }
 .motivo { font-size: .82rem; color: var(--oro); margin: 8px 2px 0 }
-.fase2 { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; font-size: .82rem; color: #A7A7A3; box-shadow: inset 0 0 0 1px rgba(167,167,163,.3); border: 1px dashed transparent }
+.sensores button.fusion { grid-column: 1 / -1; white-space: nowrap; grid-template-columns: auto auto; justify-content: space-between; align-items: baseline; padding: 9px 12px }
 .zonas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
 .zonas button { text-align: center; line-height: 1.2 }
 .zonas button { border: 0; border-radius: var(--pildora); padding: 6px 11px; font-size: .86rem; background: transparent; color: var(--t100); box-shadow: inset 0 0 0 1px rgba(242,242,239,.3); cursor: pointer }

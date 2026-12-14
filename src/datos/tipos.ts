@@ -1,5 +1,6 @@
 // Tipos del manifiesto ultimo.json (versión 2) que produce `python -m exportador`.
-export type Sensor = 'S2' | 'Landsat' | 'OLCI';
+// Fusion: superimagen de la fase 2 (S2 → Landsat → OLCI en la grilla de 10 m, lo más reciente primero).
+export type Sensor = 'S2' | 'Landsat' | 'OLCI' | 'Fusion';
 export type TipoCapa = 'mensual' | 'escena_diaria' | 'sargazo_diario';
 
 export interface Resumen {
