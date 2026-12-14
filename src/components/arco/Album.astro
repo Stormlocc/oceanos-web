@@ -1,23 +1,30 @@
 ---
-// Álbum del mes: todas las láminas de datos y las fotos de campo, filtrables
-// por costa y por tipo. La página pasa de papel a negro mientras entra.
-import { t, type Idioma } from '../../i18n';
+// Álbum del mes. En la portada, ocho láminas (turbidez y clorofila del mes de cada costa)
+// y un enlace a la página del álbum, que se abre en otra pestaña con todas las láminas,
+// las fotos de campo y los filtros. Las láminas van recortadas al agua, sin marco:
+// cada una conserva su forma, horizontal o vertical. Al fondo corren olas finas que avanzan con
+// el scroll; en la portada, la orilla (un borde de ola) separa el papel del negro. album.ts las dibuja.
+import { t, ruta, type Idioma } from '../../i18n';
 import { FOTOS, srcset } from '../../fotos';
 import { FAMILIAS, valorEn, cifra } from '../../datos/variables';
 import { ZONAS } from '../../datos/zonas';
-interface Props { lang: Idioma }
-const { lang } = Astro.props;
+import Icono from '../Icono.astro';
+interface Props { lang: Idioma; completo?: boolean }
+const { lang, completo = false } = Astro.props;
 const escalas = (['turbidez', 'clorofila', 'luz', 'sargazo'] as const).map((f) => {
   const d = FAMILIAS[f];
   return { f, nombre: d.nombre[lang], unidad: d.unidad, rampa: d.rampa,
     min: cifra(valorEn(0, d.dominio, d.escala), lang), max: cifra(valorEn(1, d.dominio, d.escala), lang) };
 });
-const fotos = Object.values(FOTOS);
+const fotos = completo ? Object.values(FOTOS) : [];
+const Titulo = completo ? 'h1' : 'h2';
 ---
-<section class="album" id="album" data-album data-lang={lang} aria-labelledby="album-t">
+<section class:list={['album', { completo }]} id="album" data-album data-modo={completo ? 'completo' : 'portada'} data-lang={lang} aria-labelledby="album-t">
+  {!completo && <svg class="orilla" data-orilla aria-hidden="true" preserveAspectRatio="none"><path class="atras" /><path class="frente" /></svg>}
+  <svg class="olas" data-olas aria-hidden="true"></svg>
   <div class="envoltura">
     <header class="album-cab">
-      <h2 id="album-t">{t(lang, 'album.titulo')}</h2>
+      <Titulo id="album-t">{t(lang, completo ? 'album.titulo' : 'album.destacadas')}</Titulo>
       <p>{t(lang, 'album.bajada')}</p>
       <dl class="escalas" aria-label={t(lang, 'album.leyenda')}>
         {escalas.map((e) => (
@@ -30,38 +37,57 @@ const fotos = Object.values(FOTOS);
       </dl>
     </header>
 
-    <div class="filtro" role="group" aria-label={t(lang, 'album.filtro')}>
-      <div class="grupo" role="group" aria-label={t(lang, 'album.costas')} data-grupo="costa">
-        <button type="button" aria-pressed="true" data-valor="">{t(lang, 'album.todas')}</button>
-        {ZONAS.map((z) => <button type="button" aria-pressed="false" data-valor={z.id}>{z.corto}</button>)}
+    {completo && (
+      <div class="filtro" role="group" aria-label={t(lang, 'album.filtro')}>
+        <div class="grupo" role="group" aria-label={t(lang, 'album.costas')} data-grupo="costa">
+          <button type="button" aria-pressed="true" data-valor="">{t(lang, 'album.todas')}</button>
+          {ZONAS.map((z) => <button type="button" aria-pressed="false" data-valor={z.id}>{z.corto}</button>)}
+        </div>
+        <div class="grupo" role="group" aria-label={t(lang, 'album.tipo')} data-grupo="tipo">
+          <button type="button" aria-pressed="true" data-valor="mensual">{t(lang, 'album.mes')}</button>
+          <button type="button" aria-pressed="false" data-valor="dia">{t(lang, 'album.dias')}</button>
+          <button type="button" aria-pressed="false" data-valor="campo">{t(lang, 'album.campo')}</button>
+        </div>
+        <p class="cuenta mono" data-cuenta aria-live="polite"></p>
       </div>
-      <div class="grupo" role="group" aria-label={t(lang, 'album.tipo')} data-grupo="tipo">
-        <button type="button" aria-pressed="true" data-valor="mensual">{t(lang, 'album.mes')}</button>
-        <button type="button" aria-pressed="false" data-valor="dia">{t(lang, 'album.dias')}</button>
-        <button type="button" aria-pressed="false" data-valor="campo">{t(lang, 'album.campo')}</button>
-      </div>
-      <p class="cuenta mono" data-cuenta aria-live="polite"></p>
-    </div>
+    )}
 
-    <ul class="rejilla" data-rejilla>
+    <ul class="rio" data-rejilla>
       {fotos.map((f) => (
-        <li class="tesela" data-tipo="campo" hidden>
+        <li class="tesela" data-tipo="campo" hidden style={`--r: ${(f.ancho / f.alto).toFixed(3)}`}>
           <figure>
-            <div class="marco foto"><img src={`/fotos/${f.archivo}-800.webp`} srcset={srcset(f)} sizes="(max-width: 700px) 50vw, 25vw" alt={f.alt[lang]} loading="lazy" decoding="async" /></div>
+            <div class="recorte foto"><img src={`/fotos/${f.archivo}-800.webp`} srcset={srcset(f)} sizes="(max-width: 700px) 90vw, 40vw" width={f.ancho} height={f.alto} alt={f.alt[lang]} loading="lazy" decoding="async" /></div>
             <figcaption><span>{t(lang, 'album.campo')}</span><span></span><span>{f.credito}</span></figcaption>
           </figure>
         </li>
       ))}
     </ul>
     <p class="vacio" data-vacio hidden>{t(lang, 'album.vacio')}</p>
+
+    {!completo && (
+      <a class="boton album-todas" href={ruta(lang, 'album')} target="_blank" rel="noopener" data-todas>
+        <span data-todas-texto>{t(lang, 'album.ver_todas_sin')}</span>
+        <Icono nombre="i-afuera" /><span class="vh">{t(lang, 'album.otra_pestana')}</span>
+      </a>
+    )}
   </div>
 </section>
 
 <style is:global>
   /* Global: las teselas de datos las arma album.ts, sin el atributo de ámbito de Astro. */
-  .album { position: relative; padding: clamp(96px, 14vw, 180px) 0 clamp(80px, 10vw, 140px); color: var(--nieve) }
-  .album-cab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 6vw, 96px); align-items: end; margin-bottom: clamp(40px, 6vw, 72px) }
-  .album-cab h2 { font-size: clamp(2.2rem, 4.6vw, 3.8rem); line-height: 1.02; max-width: 14ch }
+  .album { position: relative; padding: clamp(96px, 14vw, 180px) 0 clamp(80px, 10vw, 140px); color: var(--nieve); background: var(--noche); isolation: isolate }
+  .album > .envoltura { position: relative; z-index: 1 }
+  /* Olas al fondo: líneas finas que avanzan a distinta velocidad con el scroll (album.ts). */
+  .album .olas { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 0 }
+  .album .olas path { fill: none; stroke: var(--nieve); stroke-width: 1; vector-effect: non-scaling-stroke; will-change: transform }
+  /* La orilla: el negro sube sobre el papel con un borde de ola, en dos capas. */
+  .album .orilla { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: clamp(56px, 7vw, 110px); overflow: hidden; pointer-events: none }
+  .album .orilla path { fill: var(--noche); will-change: transform }
+  .album .orilla .atras { opacity: .09 }
+  .album:not(.completo) { margin-top: clamp(56px, 7vw, 110px) }   /* espacio propio para la orilla, bajo el carrusel */
+  .album.completo { padding-top: clamp(140px, 16vw, 200px) }
+  .album-cab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px clamp(32px, 6vw, 96px); align-items: end; margin-bottom: clamp(48px, 7vw, 88px) }
+  .album-cab :is(h1, h2) { font-size: clamp(2.2rem, 4.6vw, 3.8rem); line-height: 1.02; max-width: 14ch }
   .album-cab > p { color: var(--humo); max-width: 44ch; font-size: 1.02rem }
   .album .escalas { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 28px; margin: 12px 0 0; padding-top: 22px; border-top: 1px solid var(--linea-n) }
   .album .escalas div { display: grid; gap: 8px }
@@ -71,8 +97,8 @@ const fotos = Object.values(FOTOS);
   .album .escalas dd span:last-child { text-align: right }
   .album .rampa { grid-column: 1 / -1; height: 8px; border-radius: 1px }
 
-  .album .filtro { position: sticky; top: 14px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 28px;
-    padding: 8px; width: fit-content; max-width: 100%; border-radius: 14px; background: rgba(24, 24, 24, .86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  .album .filtro { position: sticky; top: 14px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: clamp(36px, 5vw, 56px);
+    padding: 8px; width: fit-content; max-width: 100%; border-radius: 14px; background: var(--noche-2);
     box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); border: 1px solid var(--linea-n) }
   .album .grupo { display: flex; flex-wrap: wrap; gap: 4px }
   .album .grupo + .grupo { padding-left: 14px; border-left: 1px solid var(--linea-n) }
@@ -83,25 +109,46 @@ const fotos = Object.values(FOTOS);
   .album .grupo button:focus-visible { outline-color: var(--nieve) }
   .album .cuenta { font-size: .78rem; color: var(--humo); padding-right: 8px }
 
-  .album .rejilla { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 3vw, 44px) clamp(14px, 1.6vw, 24px) }
+  /* Río de láminas: filas justificadas. Cada lámina crece según su proporción (--r = ancho/alto),
+     así una costa horizontal y una vertical comparten la fila a la misma altura, sin marco. */
+  .album .rio { --fila: clamp(170px, 19vw, 280px); list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: flex-start;
+    gap: clamp(40px, 5vw, 72px) clamp(28px, 3.4vw, 56px) }
+  .album .rio::after { content: ''; flex: 1e4 1 0 }       /* la última fila no se estira */
+  .album .tesela { flex: var(--r, 1) 1 calc(var(--r, 1) * var(--fila)); min-width: 0; max-width: calc(var(--r, 1) * var(--fila) * 1.45) }
+  .album .rio.justo { justify-content: flex-start }
+  .album .rio.justo::after { content: none }
+  .album .rio.justo .tesela { flex: none; max-width: none }   /* album.ts fija el ancho de cada lámina */
+  .album .tesela { container-type: inline-size }
   .album .tesela figure { margin: 0 }
   .album .tesela a { color: inherit; text-decoration: none; display: block; border-radius: 2px }
-  .album .tesela a:focus-visible { outline-color: var(--nieve); outline-offset: 6px }
-  .album .marco { aspect-ratio: 4 / 5; background: #1B1B1A; overflow: hidden; position: relative }
-  .album .marco img { width: 100%; height: 100%; object-fit: contain; transition: transform .7s var(--sal) }
-  .album .marco.foto img { object-fit: cover }
-  .album .tesela a:hover .marco img, .album .tesela a:focus-visible .marco img { transform: scale(1.04) }
-  .album .tesela figcaption { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 12px; font-size: .82rem; line-height: 1.35 }
-  .album .tesela figcaption span:first-child { font-family: var(--serif); font-size: 1.05rem; color: var(--nieve) }
-  .album .tesela figcaption span:nth-child(2) { color: var(--nieve); text-align: right; align-self: baseline }
-  .album .tesela figcaption span:nth-child(3) { grid-column: 1 / -1; color: var(--humo); font-variant-numeric: tabular-nums }
+  .album .tesela a:focus-visible { outline-color: var(--nieve); outline-offset: 10px }
+  .album .recorte { aspect-ratio: var(--r, 1) }
+  .album .recorte img { display: block; width: 100%; height: 100%; object-fit: contain; transition: transform .7s var(--sal), filter .7s var(--sal);
+    filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .55)) }
+  .album .recorte.foto img { object-fit: cover; border-radius: 3px }
+  .album .tesela a:hover .recorte img, .album .tesela a:focus-visible .recorte img { transform: scale(1.035); filter: drop-shadow(0 26px 30px rgba(0, 0, 0, .6)) }
+  /* Pie pegado a su lámina: nombre grande en serif, costa y fuente legibles a la distancia de lectura. */
+  .album .tesela figcaption { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; margin-top: 10px; font-size: .95rem; line-height: 1.35 }
+  .album .tesela figcaption span:first-child { font-family: var(--serif); font-size: clamp(1.25rem, 1.6vw, 1.45rem); line-height: 1.15; color: var(--nieve) }
+  .album .tesela figcaption span:nth-child(2) { color: var(--nieve); text-align: right; align-self: baseline; font-size: 1rem }
+  .album .tesela figcaption span:nth-child(3) { grid-column: 1 / -1; color: var(--humo); font-size: .92rem; font-variant-numeric: tabular-nums }
+  /* Lámina angosta (una costa vertical): el pie se apila. */
+  @container (max-width: 230px) {
+    .album .tesela figcaption { grid-template-columns: 1fr }
+    .album .tesela figcaption span:nth-child(2) { text-align: left; color: var(--humo) }
+  }
   .album .vacio { color: var(--humo); padding: 40px 0 }
   .album ::selection { background: var(--nieve); color: var(--noche) }
 
-  @media (max-width: 980px) { .album .rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)) } .album .escalas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+  .album .album-todas { display: inline-flex; align-items: center; gap: .6em; margin-top: clamp(56px, 7vw, 96px); color: var(--nieve); border-color: rgba(242, 242, 239, .45) }
+  .album .album-todas .ic { width: 1.1em; height: 1.1em }
+  .album .album-todas:hover { background: var(--nieve); color: var(--noche); border-color: var(--nieve) }
+  .album .album-todas:focus-visible { outline-color: var(--nieve) }
+
+  @media (max-width: 980px) { .album .escalas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
   @media (max-width: 700px) {
     .album-cab { grid-template-columns: 1fr }
-    .album .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    .album .rio { --fila: 120px; gap: 40px 20px }
     .album .filtro { top: 8px; border-radius: 12px }
     .album .grupo + .grupo { padding-left: 0; border-left: 0 }
     .album .filtro { display: grid; gap: 6px; width: auto; padding: 6px }
@@ -111,5 +158,5 @@ const fotos = Object.values(FOTOS);
     .album .tesela figcaption { grid-template-columns: 1fr }
     .album .tesela figcaption span:nth-child(2) { text-align: left; color: var(--humo) }
   }
-  @media (prefers-reduced-motion: reduce) { .album .marco img { transition: none } }
+  @media (prefers-reduced-motion: reduce) { .album .recorte img { transition: none } .album :is(.olas, .orilla) path { will-change: auto } }
 </style>

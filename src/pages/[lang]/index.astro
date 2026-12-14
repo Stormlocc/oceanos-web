@@ -12,7 +12,5 @@ const lang = Astro.params.lang as Idioma;
 </Base>
 <script>import '../../scripts/arco'; import '../../scripts/album';</script>
 <style is:global>
-  /* La página pasa de papel a negro mientras entra el álbum (--p lo pone album.ts). */
-  .portada { --p: 0; background: color-mix(in srgb, var(--noche) calc(var(--p) * 100%), var(--papel)) }
   .portada .enc { position: absolute; left: 0; right: 0; top: 0 }
 </style>

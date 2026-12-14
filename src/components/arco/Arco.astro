@@ -48,12 +48,14 @@ const campo = { titulo: t(lang, 'hallazgo.campo.titulo'), sub: t(lang, 'hallazgo
   .arco-escena:focus-visible :global(.carta[tabindex='0']) { outline: 2px solid var(--tinta); outline-offset: 6px }
 
   .arco :global(.carta) { position: absolute; left: 50%; top: 56%; width: var(--lado, 260px); height: var(--lado, 260px);
-    margin: calc(var(--lado, 260px) / -2) 0 0 calc(var(--lado, 260px) / -2); display: block; background: var(--lamina);
-    border: 3px solid var(--blanco); box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 14px 32px -12px rgba(0,0,0,.22);
+    margin: calc(var(--lado, 260px) / -2) 0 0 calc(var(--lado, 260px) / -2); display: block;
     will-change: transform; outline-offset: 4px }
-  .arco :global(.carta-arte) { position: absolute; inset: 0; overflow: hidden }
-  .arco :global(.carta-arte img) { width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: transform .7s var(--sal) }
-  .arco :global(.carta.datos .carta-arte img) { object-fit: contain }
+  /* Sin marco: cada imagen (mapa recortado al agua o foto) conserva su forma, centrada en la carta,
+     y su sombra sigue el contorno del agua. */
+  .arco :global(.carta-arte) { position: absolute; inset: 0; background: none; overflow: visible }   /* que la sombra no se corte en el cuadrado */
+  .arco :global(.carta-arte img) { width: 100%; height: 100%; object-fit: contain; pointer-events: none; transition: transform .7s var(--sal);
+    filter: drop-shadow(0 16px 18px rgba(20, 20, 20, .2)) }
+  .arco :global(.carta:has(.carta-vacia)) { border: 1px dashed var(--linea-2) }
   .arco :global(.carta:hover .carta-arte img), .arco :global(.carta:focus-visible .carta-arte img) { transform: scale(1.06) }
   .arco :global(.carta-vacia) { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; font-size: .8rem; color: var(--tinta-2) }
 

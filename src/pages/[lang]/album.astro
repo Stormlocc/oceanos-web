@@ -1,0 +1,17 @@
+---
+// Álbum completo del mes: todas las láminas de datos y las fotos de campo, con filtros.
+// La portada enlaza aquí en otra pestaña. No está en la navegación: es la continuación del álbum.
+import Base from '../../layouts/Base.astro';
+import AlbumMes from '../../components/arco/Album.astro';
+import { IDIOMAS, t, type Idioma } from '../../i18n';
+export const getStaticPaths = () => IDIOMAS.map((lang) => ({ params: { lang } }));
+const lang = Astro.params.lang as Idioma;
+---
+<Base lang={lang} pagina="album" titulo={t(lang, 'album.titulo')} oscuro clase="album-pagina">
+  <AlbumMes lang={lang} completo />
+</Base>
+<script>import '../../scripts/album';</script>
+<style is:global>
+  .album-pagina { background: var(--noche); color: var(--nieve) }
+  .album-pagina .enc { position: absolute; left: 0; right: 0; top: 0 }
+</style>
