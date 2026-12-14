@@ -5,6 +5,7 @@
   --oro: #F2F2EF; --oro2: #F2F2EF; --fondo: #0D0D0D; --b100: #DCDCD8; --b500: #5A5A58; --nieve: #F2F2EF; color-scheme: dark }
 .cuerpo-visor { background: var(--fondo); color: var(--t100); overflow: hidden; height: 100svh; display: flex; flex-direction: column; --ic-acc: var(--t300); --ic-oro: var(--oro); color-scheme: dark }
 .cuerpo-visor .enc { padding-block: 12px; background: linear-gradient(180deg, #0D0D0D, rgba(13,13,13,.85)); border-bottom: 1px solid rgba(242,242,239,.12) }
+body.cuerpo-visor .enc { position: relative; z-index: 20 }   /* el visor no desplaza la ventana: el encabezado no flota */
 .cuerpo-visor main { flex: 1; min-height: 0; position: relative }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 

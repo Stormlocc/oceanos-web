@@ -20,7 +20,7 @@ const indice = [...(entrada.body ?? '').matchAll(/<h2 id="([\w-]+)">(.*?)<\/h2>/
 </Lectura>
 <style>
   .metodos { display: grid; grid-template-columns: 240px minmax(0, 68ch); gap: clamp(32px, 6vw, 96px); align-items: start }
-  .indice { position: sticky; top: 24px; font-size: .95rem }
+  .indice { position: sticky; top: calc(var(--enc-tapa, 0px) + 24px); transition: top .4s var(--sal); font-size: .95rem }
   .indice ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: i }
   .indice a { display: block; padding: 7px 0; text-decoration: none; color: var(--tinta-2); border-top: 1px dashed rgba(8,46,51,.2) }
   .indice a:hover { color: var(--tinta); text-decoration: underline }

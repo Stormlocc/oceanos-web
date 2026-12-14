@@ -25,7 +25,7 @@ const fotos = [FOTOS.boyasAzul, FOTOS.sondaArena, FOTOS.satelitePluma];
 <style>
   .proy { display: grid; grid-template-columns: minmax(0, 68ch) minmax(240px, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start }
   .proy :global(.prosa h2:first-child) { margin-top: 0 }
-  .proy-fotos { display: grid; gap: 28px; position: sticky; top: 24px }
+  .proy-fotos { display: grid; gap: 28px; position: sticky; top: calc(var(--enc-tapa, 0px) + 24px); transition: top .4s var(--sal) }
   figure { margin: 0 }
   figure img { width: 100%; height: auto }
   figcaption { font-size: .82rem; color: var(--tinta-2); margin-top: 8px }

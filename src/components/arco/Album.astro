@@ -19,7 +19,7 @@ const escalas = (['turbidez', 'clorofila', 'luz', 'sargazo'] as const).map((f) =
 const fotos = completo ? Object.values(FOTOS) : [];
 const Titulo = completo ? 'h1' : 'h2';
 ---
-<section class:list={['album', { completo }]} id="album" data-album data-modo={completo ? 'completo' : 'portada'} data-lang={lang} aria-labelledby="album-t">
+<section class:list={['album', { completo }]} id="album" data-album data-modo={completo ? 'completo' : 'portada'} data-tono="oscuro" data-lang={lang} aria-labelledby="album-t">
   {!completo && <svg class="orilla" data-orilla aria-hidden="true" preserveAspectRatio="none"><path class="atras" /><path class="frente" /></svg>}
   <svg class="olas" data-olas aria-hidden="true"></svg>
   <div class="envoltura">
@@ -97,7 +97,7 @@ const Titulo = completo ? 'h1' : 'h2';
   .album .escalas dd span:last-child { text-align: right }
   .album .rampa { grid-column: 1 / -1; height: 8px; border-radius: 1px }
 
-  .album .filtro { position: sticky; top: 14px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: clamp(36px, 5vw, 56px);
+  .album .filtro { position: sticky; top: calc(var(--enc-tapa, 0px) + 14px); transition: top .4s var(--sal); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: clamp(36px, 5vw, 56px);
     padding: 8px; width: fit-content; max-width: 100%; border-radius: 14px; background: var(--noche-2);
     box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); border: 1px solid var(--linea-n) }
   .album .grupo { display: flex; flex-wrap: wrap; gap: 4px }

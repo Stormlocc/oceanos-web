@@ -31,8 +31,16 @@ const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' || pagina === '40
 </header>
 
 <style>
-  .enc { position: relative; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding: 20px var(--margen); color: var(--tinta) }
+  /* Pegado arriba: se esconde al bajar y vuelve en cuanto se sube (script abajo), así se llega a él
+     desde cualquier punto, también dentro del carrusel. Arriba del todo es transparente; al flotar
+     toma el fondo de lo que tiene debajo (papel, o noche sobre las secciones data-tono="oscuro"). */
+  .enc { position: sticky; top: 0; z-index: 300; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding: 20px var(--margen); color: var(--tinta);
+    transition: transform .4s var(--sal), padding .3s var(--sal), background-color .3s, color .3s, border-color .3s; border-bottom: 1px solid transparent }
   .enc.oscuro { color: var(--nieve) }
+  .enc.fondo { padding-block: 10px; background: var(--papel); border-bottom-color: var(--linea) }
+  .enc.fondo.oscuro, .enc.fondo.sobre-oscuro { background: var(--noche); color: var(--nieve); border-bottom-color: var(--linea-n) }
+  .enc.escondido:not(.abierto):not(:focus-within) { transform: translateY(-100%) }
+  .sobre-oscuro .enc-idioma:hover { background: var(--nieve); color: var(--noche); border-color: var(--nieve) }
   .enc-marca { justify-self: start; text-decoration: none; color: inherit; border-radius: 4px }
   .enc-nav ul { display: flex; gap: clamp(14px, 2vw, 30px); list-style: none; margin: 0; padding: 0; font-family: var(--serif); font-size: 1.0625rem }
   .enc-nav a { text-decoration: none; padding: 4px 0; text-underline-offset: .3em }
@@ -51,9 +59,12 @@ const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' || pagina === '40
       opacity: 0; visibility: hidden; transition: opacity .4s var(--sal), visibility 0s .4s }
     .enc-nav ul { flex-direction: column; gap: 4px; font-size: clamp(2rem, 8vw, 2.8rem) }
     .enc.abierto .enc-nav { opacity: 1; visibility: visible; transition: opacity .5s var(--sal) }
-    .enc.abierto { color: var(--tinta) }
+    .enc.abierto, .enc.abierto.fondo { color: var(--tinta); background: var(--papel); border-bottom-color: transparent }   /* el menú abierto es papel, aunque flote sobre lo oscuro */
   }
-  @media (prefers-reduced-motion: reduce) { .enc-nav { transition: none !important } }
+  @media (prefers-reduced-motion: reduce) {
+    .enc, .enc-nav { transition: none !important }
+    :global(:is(.album .filtro, .proy-fotos, .indice)) { transition: none !important }   /* lo que baja con --enc-tapa */
+  }
 </style>
 
 <script>
@@ -67,6 +78,44 @@ const destinoOtro = rutaOtro ?? ruta(otro, pagina === 'inicio' || pagina === '40
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && enc?.classList.contains('abierto')) { btn?.click(); btn?.focus(); }
   });
+  // Flotar: fondo en cuanto la página se mueve; esconder al bajar y mostrar al subir. Lo que decide
+  // es lo que hace la persona (rueda, dedo, teclas), no cada movimiento: el carrusel se reacomoda solo
+  // sobre la carta más cercana, a veces hacia abajo, y eso no debe volver a esconderlo. El visor no
+  // desplaza la ventana, así que ahí no hace nada.
+  if (enc && !document.body.classList.contains('cuerpo-visor')) {
+    let antes = scrollY, cuadro = 0, intento: 'arriba' | 'abajo' | null = null, dedo = 0;
+    const quiere = (sube: boolean) => {
+      intento = sube ? 'arriba' : 'abajo';
+      if (sube) enc.classList.remove('escondido');
+    };
+    addEventListener('wheel', (e) => { if (e.deltaY) { quiere(e.deltaY < 0); cuadro ||= requestAnimationFrame(mirar); } }, { passive: true });
+    addEventListener('touchstart', (e) => { dedo = e.touches[0].clientY; }, { passive: true });
+    addEventListener('touchmove', (e) => { const y = e.touches[0].clientY; if (Math.abs(y - dedo) > 8) { quiere(y > dedo); dedo = y; } }, { passive: true });
+    addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) quiere(true);
+      else if (['ArrowDown', 'PageDown', 'End', ' '].includes(e.key)) quiere(false);
+    });
+    const tono = () => {
+      const h = enc.offsetHeight;
+      const bajo = document.elementsFromPoint(innerWidth / 2, h + 2).find((el) => !enc.contains(el));
+      enc.classList.toggle('sobre-oscuro', !!bajo?.closest('[data-tono="oscuro"]'));
+    };
+    const mirar = () => {
+      cuadro = 0;
+      const y = scrollY, d = y - antes;
+      enc.classList.toggle('fondo', y > 8);
+      if (y <= enc.offsetHeight) enc.classList.remove('escondido');
+      else if (d > 6 && intento !== 'arriba') enc.classList.add('escondido');
+      else if (d < -6) enc.classList.remove('escondido');
+      if (Math.abs(d) > 6 || y <= 8) antes = y;
+      tono();
+      // Lo que queda pegado arriba (filtros, índices) baja mientras el encabezado está a la vista.
+      const tapa = y > 8 && !enc.classList.contains('escondido') ? enc.offsetHeight : 0;
+      document.documentElement.style.setProperty('--enc-tapa', `${tapa}px`);
+    };
+    addEventListener('scroll', () => { cuadro ||= requestAnimationFrame(mirar); }, { passive: true });
+    mirar();
+  }
   // El botón de idioma recuerda la elección.
   document.querySelector<HTMLAnchorElement>('.enc-idioma')?.addEventListener('click', (e) => {
     const a = e.currentTarget as HTMLAnchorElement;

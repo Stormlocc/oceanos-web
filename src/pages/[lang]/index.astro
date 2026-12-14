@@ -12,5 +12,5 @@ const lang = Astro.params.lang as Idioma;
 </Base>
 <script>import '../../scripts/arco'; import '../../scripts/album';</script>
 <style is:global>
-  .portada .enc { position: absolute; left: 0; right: 0; top: 0 }
+  .portada .enc { position: fixed; left: 0; right: 0; top: 0 }   /* sobre el carrusel, fuera del flujo */
 </style>
