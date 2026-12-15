@@ -157,6 +157,16 @@ class SubirTest(unittest.TestCase):
         self.assertIn('publicar', str(ctx.exception))
         self.assertEqual(s3.log, [])
 
+    def test_mes_publico_reexportado_sin_publicar_aborta(self):
+        manifiesto = self.out/'historial'/'2026-01'/'manifiesto.json'
+        datos = json.loads(manifiesto.read_text()); datos['generado_utc'] = 'otra exportación'
+        manifiesto.write_text(json.dumps(datos))
+        s3 = FakeS3()
+        with self.assertRaises(ValueError) as ctx:
+            upload_web(self.out, 'oceanos-web', s3)
+        self.assertIn('publicar', str(ctx.exception))
+        self.assertEqual(s3.log, [])
+
     def test_sin_historial_aborta(self):
         vieja = Path(self.tmp.name)/'vieja'
         (vieja/'2026-01').mkdir(parents=True)

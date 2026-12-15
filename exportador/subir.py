@@ -48,6 +48,9 @@ def read_trees(salida):
     publico = manifest_routes(ultimo, data)
     if data.get('mes') not in meses or set(publico)-set(historial):
         raise ValueError(f'El mes público ({data.get("mes")}) no coincide con el historial: vuelva a correr `publicar`')
+    if json.loads((salida/'historial'/data['mes']/'manifiesto.json').read_text()) != data:
+        raise ValueError(f'{data["mes"]} se volvió a exportar después de publicarlo: corra '
+                         f'`python -m exportador publicar --mes {data["mes"]}` antes de subir')
     return {'meses': meses, 'historial': historial, 'publico': (data['mes'], publico)}
 
 
