@@ -1,8 +1,6 @@
-// Los 14 integrantes del StoryMap. Roles y fotos por confirmar: no se inventan.
+// Integrantes que aparecen en la página Equipo. Roles y fotos por confirmar: no se inventan.
 export const EQUIPO = [
-  'Juan L. Torres-Pérez', 'Liane S. Guild', 'Roy A. Armstrong', 'William J. Hernández', 'Samuel Suleiman',
-  'Edwin Hernández-Delgado', 'Carlos Ramos Scharon', 'Luis E. Santiago', 'Julio C. Verdejo', 'Nathaniel Swanson',
-  'Katiana García-Rosado', 'Alba L. Guzmán-Morales', 'Raymond Infante', 'Angeli Torres',
+  'Roy A. Armstrong', 'William J. Hernández', 'Raymond Infante', 'Anthony M. Lopez',
 ];
 export const iniciales = (n: string) => n.split(/\s+/).filter((p) => /^[A-ZÁÉÍÓÚÑ]/.test(p) && !p.endsWith('.')).slice(0, 2).map((p) => p[0]).join('');
 
