@@ -34,7 +34,7 @@ def parser():
     pu = commands.add_parser('publicar', help='hace de un mes del historial el mes público (publico/ y ultimo.json; sin red)')
     pu.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
     pu.add_argument('--mes', metavar='AAAA-MM', required=True, help='mes del historial que verá el público')
-    up = commands.add_parser('subir', help='sube la carpeta web al bucket (COG, luego ultimo.json, y borra lo viejo)')
+    up = commands.add_parser('subir', help='sube historial/ y el mes público al bucket (COG, luego manifiestos, y borra lo viejo)')
     up.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
     up.add_argument('--bucket', default=os.environ.get('OCEANOS_WEB_BUCKET', 'oceanos-web'),
                     help='bucket del sitio. Por defecto $OCEANOS_WEB_BUCKET o oceanos-web')
@@ -73,7 +73,7 @@ def subir(args):
     from oceanos.subir import s3_client
     result = upload_web(args.salida, args.bucket, s3_client(args.aws_profile, args.region))
     print(f"Subido a {args.bucket}: {result['subidos']} archivos ({size(result['bytes'])}), "
-          f"{result['omitidos']} sin cambios, {result['borrados']} borrados")
+          f"{result['copiados']} copiados al mes público, {result['omitidos']} sin cambios, {result['borrados']} borrados")
 
 
 def aws_error(error):
