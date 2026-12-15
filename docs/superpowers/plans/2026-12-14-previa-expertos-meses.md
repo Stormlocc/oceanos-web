@@ -290,6 +290,7 @@ Requisitos: CloudFront desbloqueado (caso de AWS Support, cuenta 811597948516) y
    - Botón «Entrar como experto» en lugar de los candados, y salir.
 5. **Historial completo.** Exportar los 19 meses restantes al historial (unas 12 horas y unos 170 GB).
 6. **Rutina mensual:** exportar el mes, revisarlo, `publicar --mes`, `subir` y comprobar.
+7. **Pendiente menor:** con un error de red (no un 403) al leer `historial/meses.json`, el modo expertos pasa a público sin avisar.
 
 ## Costos estimados
 
