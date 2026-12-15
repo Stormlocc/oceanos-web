@@ -13,3 +13,4 @@ dist/
 *:Zone.Identifier
 # Python
 __pycache__/
+infra/.politica-anterior.json

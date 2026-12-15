@@ -63,6 +63,41 @@ La plantilla ya no crea el bucket por defecto (`CrearBucket=no`). Para una cuent
 - **Dominio propio:** pendiente. Requiere un certificado de ACM en us-east-1 y `Aliases` en la
   distribución.
 
+## Datos: mes público e historial
+
+Bajo `datos/` hay dos árboles:
+
+| Árbol | Qué contiene | Quién lo ve |
+|---|---|---|
+| `datos/publico/` | el mes publicado (`<mes>/…`) y `ultimo.json` | todos |
+| `datos/historial/` | todos los meses (`<mes>/…` con su `manifiesto.json`) y `meses.json` | expertos (en la previa, cualquiera con el enlace) |
+
+Flujo de cada mes (los tres primeros pasos son locales):
+
+```bash
+P="env PYTHONPATH=.:$HOME/projects/oceanos micromamba run -n acolite python -u -m exportador"
+$P exportar --storage /mnt/e/storage --salida datos-locales/web --mes AAAA-MM   # al historial, con sus vistas
+# revisar el mes en local (npm run dev; PUBLIC_MODO=expertos para recorrer el historial)
+$P publicar --salida datos-locales/web --mes AAAA-MM                            # pasa a ser el mes público
+$P subir --salida datos-locales/web                                             # historial, copia pública en S3, borra lo viejo
+```
+
+`subir` copia el mes público dentro de S3 desde `historial/` (no lo vuelve a subir) y deja
+`publico/ultimo.json` para el final.
+
+## Previa para expertos (mientras CloudFront siga bloqueado)
+
+`scripts/previa.sh` simula por defecto; `--aplicar` la abre y `--retirar` la deshace.
+
+- **Qué queda público:**
+  - Lectura (no listado) de `datos/*` en `oceanos-web`, por el endpoint HTTPS de S3, con CORS para `Range`.
+  - El bucket `oceanos-web-previa` con el sitio, compilado en modo expertos (`PUBLIC_MODO=expertos`): el mapa recorre todos los meses del historial sin pedir cuenta.
+  - `sitio/`, `catalog/` y `oceanos-archivo` siguen privados, y se mantiene el rechazo de conexiones sin HTTPS.
+- **Dirección:** `http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/`. Va por HTTP, así que el navegador muestra «No seguro». No se indexa (`noindex` y `robots.txt`).
+- **Política anterior:** se guarda en `infra/.politica-anterior.json` (ignorado por git), y `--retirar` la restaura.
+- **Alarma de presupuesto:** `CORREO=... scripts/previa.sh --aplicar` crea una de 20 USD/mes.
+- **Antes de la fase 2:** correr `scripts/previa.sh --retirar` antes de crear la pila `w2c-sitio`, porque su política reemplaza la del bucket. Después se protege `datos/historial/*` con cookies firmadas y cuentas de Cognito (ver `docs/superpowers/plans/2026-12-14-previa-expertos-meses.md`).
+
 ## Vista previa local de la compilación
 
 ```bash
