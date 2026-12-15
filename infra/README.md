@@ -17,8 +17,8 @@ sigue privado; solo CloudFront lo lee, mediante Origin Access Control.
   fuera de la pila. Se creó sin política de bucket: el rechazo de conexiones sin HTTPS lo añade
   `scripts/previa.sh --aplicar`, o la pila.
 - **Datos:** 2025-12 y 2026-01 en `datos/historial/` (privado) y 2026-01 en `datos/publico/`. Los de septiembre se borraron del bucket.
-- **Previa abierta el 15-12-2026:** http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/. Es público solo
-  `datos/publico/*` (enero de 2026) y el bucket `oceanos-web-previa`. Sin alarma de presupuesto propia. Se cierra con
+- **Previa abierta el 15-12-2026:** https://oceanos-web-previa.s3.us-east-2.amazonaws.com/es/. Es público solo
+  `datos/publico/*` (enero de 2026) y el bucket `oceanos-web-previa`. Alarma de 20 USD/mes: `oceanos-web-previa`. Se cierra con
   `scripts/previa.sh --retirar`.
 - **CloudFront: bloqueado.** AWS rechazó crear la distribución con este mensaje: "Your account must be verified before
   you can add new CloudFront resources". Hay que abrir un caso en AWS Support (cuenta 811597948516) y pegar ese
@@ -100,7 +100,9 @@ $P subir --salida datos-locales/web                                             
   - `datos/historial/` se sube, pero no se abre: S3 no puede pedir inicio de sesión. Se abrirá solo a expertos con CloudFront y Cognito.
   - `sitio/`, `catalog/` y `oceanos-archivo`.
   - Se rechazan las conexiones sin HTTPS a `oceanos-web` (la regla se añade si no estaba y se queda al retirar).
-- **Dirección:** `http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/`. Va por HTTP, así que el navegador muestra «No seguro». No se indexa (`noindex` y `robots.txt`).
+- **Dirección:** `https://oceanos-web-previa.s3.us-east-2.amazonaws.com/es/`. No se indexa (`noindex` y `robots.txt`).
+  - Hay que compartirla con `/es/` o `/en/`: la raíz da 403, porque por HTTPS S3 no busca `index.html`. Por eso el script guarda cada página también con la clave de su ruta (`es/mapa/`).
+  - La del hosting web (`http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/`) sigue activa, pero solo por HTTP: los celulares que fuerzan HTTPS no la abren.
 - **Política anterior:** se guarda en `infra/.politica-anterior.json` (ignorado por git), y `--retirar` la restaura; si no había, quita solo la regla de lectura pública.
 - **Alarma de presupuesto:** `CORREO=... scripts/previa.sh --aplicar` crea una de 20 USD/mes.
 - **Antes de la fase 2:** correr `scripts/previa.sh --retirar` antes de crear la pila `w2c-sitio`, porque su política reemplaza la del bucket. Después se protege `datos/historial/*` con cookies firmadas y cuentas de Cognito (ver `docs/superpowers/plans/2026-12-14-previa-expertos-meses.md`).

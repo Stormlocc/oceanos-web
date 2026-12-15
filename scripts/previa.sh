@@ -23,7 +23,7 @@ case "$MODO" in simular|--aplicar|--retirar) ;; *) echo "Uso: $0 [--aplicar|--re
 cd "$(dirname "$0")/.."
 ANTERIOR=infra/.politica-anterior.json
 DATOS_URL="https://$BUCKET.s3.$REGION.amazonaws.com/datos/"
-SITIO_URL="http://$PREVIA.s3-website.$REGION.amazonaws.com/es/"
+SITIO_URL="https://$PREVIA.s3.$REGION.amazonaws.com/es/"
 aws_() { aws --profile "$PERFIL" --region "$REGION" "$@"; }
 # En la simulación, los pasos que cambian algo solo se muestran.
 hacer() { if [[ "$MODO" == simular ]]; then printf '  + aws'; printf ' %q' "$@"; echo; else aws_ "$@"; fi; }
@@ -113,7 +113,19 @@ hacer s3api put-bucket-policy --bucket "$PREVIA" --policy \
   "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"PreviaLectura\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::$PREVIA/*\"}]}"
 hacer s3 website "s3://$PREVIA" --index-document index.html --error-document 404.html
 hacer s3 sync dist/_astro "s3://$PREVIA/_astro" --cache-control "public, max-age=31536000, immutable"
-hacer s3 sync dist "s3://$PREVIA" --exclude "_astro/*" --delete --cache-control "public, max-age=300"
+hacer s3 sync dist "s3://$PREVIA" --exclude "_astro/*" --exclude "*/" --delete --cache-control "public, max-age=300"
+# HTTPS: el hosting web solo atiende HTTP y muchos celulares abren los enlaces por HTTPS. El endpoint HTTPS de S3 no
+# busca index.html, así que cada página se guarda también con la clave de su ruta («es/mapa/»).
+rutas=$(cd dist && find . -mindepth 2 -name index.html | sed 's|^\./||; s|index\.html$||' | sort)
+for r in $rutas; do
+  hacer s3api put-object --bucket "$PREVIA" --key "$r" --body "dist/${r}index.html" \
+    --content-type "text/html; charset=utf-8" --cache-control "public, max-age=300" --query ETag --output text
+done
+if [[ "$MODO" == --aplicar ]]; then   # rutas de páginas que ya no existen
+  for k in $(aws_ s3api list-objects-v2 --bucket "$PREVIA" --query "Contents[?ends_with(Key, '/')].Key" --output text); do
+    grep -qxF "$k" <<<"$rutas" || hacer s3api delete-object --bucket "$PREVIA" --key "$k"
+  done
+fi
 
 paso "6. Alarma de presupuesto (20 USD/mes)"
 if [[ -z "$CORREO" ]]; then echo "  (sin CORREO=...: no se crea la alarma)"
