@@ -35,7 +35,7 @@ class DailyTests(StorageCase):
         layer = daily[0]
         self.assertEqual(layer['ruta'], f'2025-12/{ZONE}/S2/escena_diaria/2025-12-16/chl_oc3.tif')
         self.assertEqual(layer['n_escenas'], 2)
-        values = gdal.Open(str(self.out/layer['ruta'])).ReadAsArray()
+        values = gdal.Open(str(self.out/'historial'/layer['ruta'])).ReadAsArray()
         self.assertEqual(set(np.unique(values[np.isfinite(values)]).tolist()), {10.0, 20.0})
         self.assertFalse((self.out/'.trabajo').exists())
 
@@ -74,7 +74,7 @@ class DailyTests(StorageCase):
         componer.update(self.cat, self.config, [ZONE], today='2026-01-06')
         manifest = export(self.cat, 'water2coast_v1', self.out, configs=[self.config])
         self.assertEqual({l['periodo'] for l in manifest['capas'] if l['tipo'] == 'escena_diaria'}, {'2025-12-16'})
-        self.assertFalse((self.out/'2025-12'/ZONE/'S2'/'escena_diaria'/'2025-12-20').exists())
+        self.assertFalse((self.out/'historial'/'2025-12'/ZONE/'S2'/'escena_diaria'/'2025-12-20').exists())
         self.assertEqual(manifest['dias'][f'{ZONE}/S2'], ['2025-12-16', '2025-12-20'])
         self.assertTrue(all(l['resumen'] for l in manifest['capas'] if l['tipo'] == 'escena_diaria'))
 

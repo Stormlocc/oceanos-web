@@ -22,7 +22,7 @@ def size(nbytes):
 def parser():
     main = argparse.ArgumentParser(prog='python -m exportador', description=__doc__)
     commands = main.add_subparsers(dest='command', required=True)
-    cmd = commands.add_parser('exportar', help='COG web del último mes y ultimo.json (sin red)')
+    cmd = commands.add_parser('exportar', help='COG web de un mes en historial/<mes>/ y meses.json (sin red)')
     cmd.add_argument('--storage', type=Path, default=Path('datos-locales/storage'), help='storage de OCEANOS (solo lectura)')
     cmd.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta de salida')
     cmd.add_argument('--mes', metavar='AAAA-MM', help='mes a publicar. Por defecto el último con compuesto mensual')

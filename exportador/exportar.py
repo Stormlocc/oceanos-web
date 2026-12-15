@@ -1,4 +1,4 @@
-"""Copia del último mes para el sitio: COG en Web Mercator, ultimo.json y borrado de los meses anteriores."""
+"""Copia de un mes para el sitio: COG en Web Mercator en historial/<mes>/, su manifiesto y el índice meses.json."""
 import json
 import re
 import shutil
@@ -124,7 +124,30 @@ def days(catalog, aoi, month, layers):
     return found
 
 
-GENERATED = re.compile(r'^(\d{4}-\d{2}(\.parcial)?|\.trabajo)$')
+ORDEN_SENSORES = ('S2', 'Landsat', 'OLCI', 'Fusion')
+MES = re.compile(r'^\d{4}-\d{2}$')
+
+
+def write_json(path, data):
+    """Escribe JSON con un .tmp y un renombrado: quien lo lea ve el archivo viejo o el nuevo, nunca uno a medias."""
+    text = json.dumps(data, ensure_ascii=False, indent=1, allow_nan=False)
+    temporary = path.with_name(path.name+'.tmp')
+    temporary.write_text(text)
+    temporary.replace(path)
+
+
+def indice(salida):
+    """Escribe salida/historial/meses.json con los meses que tienen manifiesto (más reciente primero); lo devuelve."""
+    historial = Path(salida)/'historial'
+    meses = []
+    for carpeta in sorted((p for p in historial.iterdir() if p.is_dir() and MES.match(p.name)), reverse=True):
+        manifiesto = carpeta/'manifiesto.json'
+        if manifiesto.is_file():
+            presentes = {capa['sensor'] for capa in json.loads(manifiesto.read_text()).get('capas', [])}
+            meses.append({'mes': carpeta.name, 'sensores': [s for s in ORDEN_SENSORES if s in presentes]})
+    data = {'version': 1, 'meses': meses}
+    write_json(historial/'meses.json', data)
+    return data
 
 
 def check_output(salida, storage):
@@ -136,25 +159,25 @@ def check_output(salida, storage):
 
 
 def publish(salida, staging, month, manifest):
-    """Reemplaza los meses generados por el nuevo (solo carpetas AAAA-MM) y escribe ultimo.json con un renombrado."""
+    """Pone el mes en salida/historial/<mes> (reemplaza solo ese mes), escribe su manifiesto y regenera meses.json."""
     try:
-        text = json.dumps(manifest, ensure_ascii=False, indent=1, allow_nan=False)      # antes de borrar nada
+        json.dumps(manifest, allow_nan=False)      # antes de tocar el mes publicado
     except ValueError:
         shutil.rmtree(staging, ignore_errors=True)
         raise
-    for old in salida.iterdir():
-        if old.is_dir() and old != staging and GENERATED.match(old.name):
-            shutil.rmtree(old)
-    staging.rename(salida/month)
-    temporary = salida/'ultimo.json.tmp'
-    temporary.write_text(text)
-    temporary.replace(salida/'ultimo.json')
+    final = staging.parent/month
+    shutil.rmtree(final, ignore_errors=True)
+    staging.rename(final)
+    write_json(final/'manifiesto.json', manifest)
+    indice(salida)
 
 
 def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(), sensors=None):
-    """Escribe salida/<mes>/ y salida/ultimo.json; devuelve el manifiesto.
+    """Escribe salida/historial/<mes>/ con su manifiesto.json y regenera historial/meses.json; devuelve el manifiesto.
 
-    Construye el mes en salida/<mes>.parcial y lo renombra al final; borra los meses anteriores (solo carpetas AAAA-MM; `salida` debe ser una carpeta propia).
+    Construye el mes en historial/<mes>.parcial y lo renombra al final. No borra los otros meses: reemplaza solo
+    este. Las rutas del manifiesto son relativas a historial/ (<mes>/<zona>/...). No toca lo público: eso lo hace
+    `publicar` (`salida` debe ser una carpeta propia).
     `configs` (perfiles de OCEANOS) producen las escenas diarias.
     `sensors` limita a esos sensores. El trabajo intermedio en UTM va en salida/.trabajo y se borra al terminar.
     """
@@ -163,7 +186,8 @@ def export(catalog, aoi, salida, month=None, method='media_ponderada', configs=(
     month = month or latest_month(catalog, aoi)
     if not month:
         raise ValueError('No hay compuestos mensuales: corra oceanos run o oceanos componer primero')
-    staging = salida/(month+'.parcial')
+    staging = salida/'historial'/(month+'.parcial')
+    staging.parent.mkdir(parents=True, exist_ok=True)
     shutil.rmtree(staging, ignore_errors=True)
     layers = []
     trabajo = salida/'.trabajo'

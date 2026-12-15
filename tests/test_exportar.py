@@ -67,12 +67,12 @@ class ExportarTests(unittest.TestCase):
                                  ('sargazo_diario', 'fai'), ('sargazo_diario', 'escena_origen')})
         chl = next(l for l in manifest['capas'] if l['variable'] == 'chl_oc3')
         self.assertEqual(chl['ruta'], '2026-09/fajardo_culebra/S2/mensual/chl_oc3.tif')
-        web = gdal.Open(str(self.out/chl['ruta']))
+        web = gdal.Open(str(self.out/'historial'/chl['ruta']))
         self.assertEqual(web.GetMetadata('IMAGE_STRUCTURE')['LAYOUT'], 'COG')
         self.assertGreater(web.GetRasterBand(1).GetOverviewCount(), 0)
         values = web.ReadAsArray(); valid = values[np.isfinite(values)]
         self.assertTrue(np.isin(valid, self.values[np.isfinite(self.values)]).all())   # NEAREST: valor real de OCEANOS
-        origin = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen'))).ReadAsArray()
+        origin = gdal.Open(str(self.out/'historial'/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen'))).ReadAsArray()
         self.assertEqual(set(np.unique(origin[origin != 0]).tolist()), {7, 9})
 
     def test_units_come_from_member_scene_files(self):
@@ -97,7 +97,7 @@ class ExportarTests(unittest.TestCase):
         self.assertEqual(chl['resumen']['n_validos'], 500*600)
         self.assertIsNone(next(l for l in manifest['capas'] if l['variable'] == 'n_observaciones')['resumen'])
         self.assertEqual(manifest['dias'], {'fajardo_culebra/S2': ['2026-09-20']})
-        json.loads((self.out/'ultimo.json').read_text())
+        json.loads((self.out/'historial'/'2026-09'/'manifiesto.json').read_text())
 
     def test_all_nan_and_negative_summaries(self):
         empty, negative = Path(self.temp.name)/'vacio.tif', Path(self.temp.name)/'neg.tif'
@@ -120,27 +120,47 @@ class ExportarTests(unittest.TestCase):
         write_cog(counts, [self.values], GRID)
         self.assertTrue(discrete(counts))      # por nombre, aunque sea Float32
         manifest = export(self.cat, AOI, self.out)
-        web = gdal.Open(str(self.out/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen')))
+        web = gdal.Open(str(self.out/'historial'/next(l['ruta'] for l in manifest['capas'] if l['variable'] == 'escena_origen')))
         band = web.GetRasterBand(1)
         self.assertGreater(band.GetOverviewCount(), 0)
         for index in range(band.GetOverviewCount()):
             self.assertTrue(set(np.unique(band.GetOverview(index).ReadAsArray()).tolist()) - {0} <= {7, 9})   # nunca 8 (0 = sin dato)
 
-    def test_never_writes_into_storage_and_replaces_old_month(self):
-        (self.out/'2026-08').mkdir(parents=True)
+    def test_never_writes_into_storage(self):
         before = sorted(p for p in Path(self.storage).rglob('*'))
         export(self.cat, AOI, self.out)
         self.assertEqual(sorted(p for p in Path(self.storage).rglob('*') if 'catalog' not in p.parts),
                          [p for p in before if 'catalog' not in p.parts])
-        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'ultimo.json'])
 
-    def test_only_month_folders_are_deleted(self):
-        for name in ('2026-08', '2026-07.parcial', '.trabajo', 'otra', 'x2026-08'):
-            (self.out/name).mkdir(parents=True)
-        (self.out/'otra'/'dato.txt').write_text('no tocar')
+    def test_exporta_al_historial_sin_borrar_otros(self):
+        otro = self.out/'historial'/'2025-12'
+        otro.mkdir(parents=True)
+        (otro/'manifiesto.json').write_text(json.dumps({'version': 2, 'mes': '2025-12', 'capas': [
+            {'sensor': 'Landsat', 'tipo': 'mensual'}, {'sensor': 'S2', 'tipo': 'mensual'}]}))
         export(self.cat, AOI, self.out)
-        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'otra', 'ultimo.json', 'x2026-08'])
-        self.assertEqual((self.out/'otra'/'dato.txt').read_text(), 'no tocar')
+        self.assertEqual(sorted(p.name for p in (self.out/'historial').iterdir()), ['2025-12', '2026-09', 'meses.json'])
+        indice = json.loads((self.out/'historial'/'meses.json').read_text())
+        self.assertEqual(indice, {'version': 1, 'meses': [{'mes': '2026-09', 'sensores': ['S2']},
+                                                           {'mes': '2025-12', 'sensores': ['S2', 'Landsat']}]})
+
+    def test_reexportar_reemplaza_solo_ese_mes(self):
+        export(self.cat, AOI, self.out)
+        (self.out/'historial'/'2026-09'/'viejo.txt').write_text('de la exportación anterior')
+        export(self.cat, AOI, self.out)
+        self.assertFalse((self.out/'historial'/'2026-09'/'viejo.txt').exists())
+        indice = json.loads((self.out/'historial'/'meses.json').read_text())
+        self.assertEqual([m['mes'] for m in indice['meses']], ['2026-09'])
+
+    def test_rutas_relativas_al_arbol(self):
+        manifest = export(self.cat, AOI, self.out)
+        self.assertTrue(all(l['ruta'].startswith('2026-09/') for l in manifest['capas']))
+        self.assertTrue(all((self.out/'historial'/l['ruta']).is_file() for l in manifest['capas']))
+        self.assertEqual(json.loads((self.out/'historial'/'2026-09'/'manifiesto.json').read_text())['capas'], manifest['capas'])
+
+    def test_export_no_escribe_ultimo(self):
+        export(self.cat, AOI, self.out)
+        self.assertFalse((self.out/'ultimo.json').exists())
+        self.assertFalse((self.out/'publico').exists())
 
     def test_salida_overlapping_storage_raises_before_touching_anything(self):
         parent = self.storage.parent
@@ -152,20 +172,20 @@ class ExportarTests(unittest.TestCase):
 
     def test_unserializable_manifest_fails_before_the_swap(self):
         export(self.cat, AOI, self.out)
-        antes = (self.out/'ultimo.json').read_text()
-        (self.out/'2026-09'/'marca.txt').write_text('mes anterior intacto')
-        (self.out/'2026-08').mkdir()
+        mes = self.out/'historial'/'2026-09'
+        antes = (mes/'manifiesto.json').read_text()
+        (mes/'marca.txt').write_text('mes anterior intacto')
         with mock.patch('exportador.exportar.stamp', return_value=float('nan')):
             with self.assertRaises(ValueError):
                 export(self.cat, AOI, self.out)
-        self.assertEqual((self.out/'ultimo.json').read_text(), antes)
-        self.assertEqual((self.out/'2026-09'/'marca.txt').read_text(), 'mes anterior intacto')
-        self.assertTrue((self.out/'2026-08').is_dir())
-        self.assertFalse((self.out/'2026-09.parcial').exists())
+        self.assertEqual((mes/'manifiesto.json').read_text(), antes)
+        self.assertEqual((mes/'marca.txt').read_text(), 'mes anterior intacto')
+        self.assertFalse((self.out/'historial'/'2026-09.parcial').exists())
 
-    def test_manifest_is_written_through_a_temp_file(self):
+    def test_manifests_are_written_through_temp_files(self):
         export(self.cat, AOI, self.out)
-        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ['2026-09', 'ultimo.json'])
+        self.assertEqual(sorted(p.name for p in (self.out/'historial').iterdir()), ['2026-09', 'meses.json'])
+        self.assertFalse(list(self.out.rglob('*.tmp')))
 
     def test_no_month_or_layers_raise(self):
         with self.assertRaises(ValueError):
@@ -191,7 +211,7 @@ class ExportarTests(unittest.TestCase):
         day = next(l for l in manifest['capas'] if l['sensor'] == 'Fusion' and l['tipo'] == 'escena_diaria'
                    and l['variable'] == 'fecha_origen')
         self.assertEqual(day['ruta'], '2026-09/fajardo_culebra/Fusion/escena_diaria/2026-09-21/fecha_origen.tif')
-        dates = gdal.Open(str(self.out/day['ruta'])).ReadAsArray()
+        dates = gdal.Open(str(self.out/'historial'/day['ruta'])).ReadAsArray()
         self.assertEqual(set(np.unique(dates).tolist()), {0, 20260920})   # entera y exacta
 
     def test_landsat_oc2_is_published(self):
