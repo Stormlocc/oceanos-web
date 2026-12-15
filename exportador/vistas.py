@@ -162,19 +162,23 @@ def elegidas(manifiesto):
     return out
 
 
-def vistas(salida, lado=LADO):
-    """Pinta las vistas del mes de `salida` y las añade a ultimo.json; devuelve la lista de vistas."""
-    salida = Path(salida)
-    manifiesto = json.loads((salida/'ultimo.json').read_text())
-    mes = manifiesto['mes']
+def vistas(salida, mes, lado=LADO):
+    """Pinta las vistas de historial/<mes>/ y las añade a su manifiesto.json; devuelve la lista de vistas.
+
+    Las rutas son relativas a historial/, como las de las capas. ValueError si el mes no está exportado.
+    """
+    from exportador.exportar import write_json
+    historial = Path(salida)/'historial'
+    archivo = historial/mes/'manifiesto.json'
+    if not archivo.is_file():
+        raise ValueError(f'No existe {archivo}: corra primero `python -m exportador exportar --mes {mes}`')
+    manifiesto = json.loads(archivo.read_text())
     lista = []
     for capa in elegidas(manifiesto):
         relativa = Path(capa['ruta']).relative_to(mes)
         ruta = Path(mes)/'vistas'/relativa.with_suffix('.webp')
-        datos = pintar(salida/capa['ruta'], ESCALAS[familia(capa['variable'])], salida/ruta, lado)
-        lista.append({'capa': capa['ruta'], 'ruta': ruta.as_posix(), 'bytes': (salida/ruta).stat().st_size, **datos})
+        datos = pintar(historial/capa['ruta'], ESCALAS[familia(capa['variable'])], historial/ruta, lado)
+        lista.append({'capa': capa['ruta'], 'ruta': ruta.as_posix(), 'bytes': (historial/ruta).stat().st_size, **datos})
     manifiesto['vistas'] = lista
-    temporal = salida/'ultimo.json.tmp'
-    temporal.write_text(json.dumps(manifiesto, ensure_ascii=False, indent=1, allow_nan=False))
-    temporal.replace(salida/'ultimo.json')
+    write_json(archivo, manifiesto)
     return lista

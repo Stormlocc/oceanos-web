@@ -37,6 +37,21 @@ class MainTests(unittest.TestCase):
         self.assertIn('--salida', message)
         self.assertFalse((self.root/'storage'/'web').exists())
 
+    def test_publicar_mes_que_no_existe_es_mensaje_y_codigo_1(self):
+        code, message = self.run_main('publicar', '--salida', str(self.root/'web'), '--mes', '2026-01')
+        self.assertEqual(code, 1)
+        self.assertIn('exporte primero', message)
+        self.assertFalse((self.root/'web'/'publico').exists())
+
+    def test_publicar_e_imprime_el_mes(self):
+        from test_publicar import mes_en_historial
+        mes_en_historial(self.root/'web', '2026-01')
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            code, _ = self.run_main('publicar', '--salida', str(self.root/'web'), '--mes', '2026-01')
+        self.assertEqual(code, 0)
+        self.assertIn('Mes público: 2026-01', salida.getvalue())
+
     def upload_failing_with(self, error):
         (self.root/'web').mkdir(exist_ok=True)
         with mock.patch('exportador.__main__.upload_web', side_effect=error), mock.patch('oceanos.subir.s3_client'):

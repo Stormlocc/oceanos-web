@@ -69,18 +69,19 @@ class VistasTests(unittest.TestCase):
     def test_vistas_escribe_webp_y_manifiesto(self):
         with tempfile.TemporaryDirectory() as d:
             salida = Path(d)
+            historial = salida/'historial'
             valores = np.full((300, 400), np.nan, np.float32)
             valores[100:200, 50:350] = 2.0
-            cog_3857(salida/'2026-09/z/S2/mensual/TUR_Nechad2009_665.tif', valores)
+            cog_3857(historial/'2026-09/z/S2/mensual/TUR_Nechad2009_665.tif', valores)
             capa = {'zona': 'z', 'sensor': 'S2', 'tipo': 'mensual', 'periodo': '2026-09', 'variable': 'TUR_Nechad2009_665',
                     'ruta': '2026-09/z/S2/mensual/TUR_Nechad2009_665.tif'}
-            (salida/'ultimo.json').write_text(json.dumps({'mes': '2026-09', 'capas': [capa]}))
-            lista = vistas(salida, lado=64)
+            (historial/'2026-09'/'manifiesto.json').write_text(json.dumps({'mes': '2026-09', 'capas': [capa]}))
+            lista = vistas(salida, '2026-09', lado=64)
             self.assertEqual(len(lista), 1)
             v = lista[0]
-            self.assertEqual(v['ruta'], '2026-09/vistas/z/S2/mensual/TUR_Nechad2009_665.webp')
+            self.assertEqual(v['ruta'], '2026-09/vistas/z/S2/mensual/TUR_Nechad2009_665.webp')   # relativa a historial/
             self.assertAlmostEqual(v['cobertura'], 0.25, places=1)
-            im = Image.open(salida/v['ruta'])
+            im = Image.open(historial/v['ruta'])
             self.assertEqual(im.size, (64, 26))                       # 300×100 de agua + el mismo margen a cada lado
             self.assertEqual((v['ancho'], v['alto']), im.size)
             self.assertEqual(im.mode, 'RGBA')
@@ -88,7 +89,29 @@ class VistasTests(unittest.TestCase):
             self.assertEqual(im.getpixel((32, 10))[3], 255)
             o, s, e, n = v['caja_wgs84']
             self.assertTrue(-66 < o < e < -65 and 18 < s < n < 19)
-            self.assertEqual(json.loads((salida/'ultimo.json').read_text())['vistas'], lista)
+            self.assertEqual(json.loads((historial/'2026-09'/'manifiesto.json').read_text())['vistas'], lista)
+
+    def test_vistas_de_un_mes(self):
+        with tempfile.TemporaryDirectory() as d:
+            salida = Path(d)
+            historial = salida/'historial'
+            valores = np.full((300, 400), np.nan, np.float32)
+            valores[100:200, 50:350] = 2.0
+            for mes in ('2025-12', '2026-01'):
+                cog_3857(historial/f'{mes}/z/S2/mensual/TUR_Nechad2009_665.tif', valores)
+                capa = {'zona': 'z', 'sensor': 'S2', 'tipo': 'mensual', 'periodo': mes, 'variable': 'TUR_Nechad2009_665',
+                        'ruta': f'{mes}/z/S2/mensual/TUR_Nechad2009_665.tif'}
+                (historial/mes/'manifiesto.json').write_text(json.dumps({'mes': mes, 'capas': [capa]}))
+            antes = (historial/'2026-01'/'manifiesto.json').read_bytes()
+            vistas(salida, '2025-12', lado=64)
+            self.assertIn('vistas', json.loads((historial/'2025-12'/'manifiesto.json').read_text()))
+            self.assertEqual((historial/'2026-01'/'manifiesto.json').read_bytes(), antes)
+            self.assertFalse((historial/'2026-01'/'vistas').exists())
+
+    def test_vistas_de_mes_inexistente(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError):
+                vistas(Path(d), '2025-12', lado=64)
 
 
 if __name__ == '__main__':

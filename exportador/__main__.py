@@ -6,6 +6,7 @@ from pathlib import Path
 from oceanos.config import PROFILE, profile
 from .catalogo import abrir_catalogo
 from .exportar import export
+from .publicar import publicar
 from .subir import upload_web
 from .vistas import vistas
 
@@ -27,8 +28,12 @@ def parser():
     cmd.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta de salida')
     cmd.add_argument('--mes', metavar='AAAA-MM', help='mes a publicar. Por defecto el último con compuesto mensual')
     cmd.add_argument('--sensor', nargs='+', choices=list(SENSORS), help='sensores a publicar. Por defecto todos')
-    vi = commands.add_parser('vistas', help='pinta las vistas del mes (WebP) y las añade a ultimo.json (sin red)')
+    vi = commands.add_parser('vistas', help='pinta las vistas de un mes del historial (WebP) y las añade a su manifiesto (sin red)')
     vi.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
+    vi.add_argument('--mes', metavar='AAAA-MM', required=True, help='mes del historial')
+    pu = commands.add_parser('publicar', help='hace de un mes del historial el mes público (publico/ y ultimo.json; sin red)')
+    pu.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
+    pu.add_argument('--mes', metavar='AAAA-MM', required=True, help='mes del historial que verá el público')
     up = commands.add_parser('subir', help='sube la carpeta web al bucket (COG, luego ultimo.json, y borra lo viejo)')
     up.add_argument('--salida', type=Path, default=Path('datos-locales/web'), help='carpeta generada por exportar')
     up.add_argument('--bucket', default=os.environ.get('OCEANOS_WEB_BUCKET', 'oceanos-web'),
@@ -50,12 +55,18 @@ def exportar(args):
         catalog.db.close()
     print(f"Web {manifest['mes']}: {len(manifest['capas'])} capas, {size(manifest['bytes'])} · "
           f"{', '.join(manifest['zonas_sensores'])}")
-    pintar(args)
+    pintar(args, manifest['mes'])
 
 
-def pintar(args):
-    lista = vistas(args.salida)
+def pintar(args, mes=None):
+    lista = vistas(args.salida, mes or args.mes)
     print(f"Vistas: {len(lista)} imágenes, {size(sum(v['bytes'] for v in lista))}")
+
+
+def hacer_publico(args):
+    result = publicar(args.salida, args.mes)
+    antes = f" (antes {result['anterior']})" if result['anterior'] and result['anterior'] != result['mes'] else ''
+    print(f"Mes público: {result['mes']}{antes}. Falta `subir` para que llegue al bucket.")
 
 
 def subir(args):
@@ -77,7 +88,7 @@ def aws_error(error):
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
-        {'exportar': exportar, 'vistas': pintar, 'subir': subir}[args.command](args)
+        {'exportar': exportar, 'vistas': pintar, 'publicar': hacer_publico, 'subir': subir}[args.command](args)
     except (ValueError, RuntimeError) as error:
         print(error, file=sys.stderr)
         return 1
