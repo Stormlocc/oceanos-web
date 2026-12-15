@@ -66,10 +66,10 @@
   "mapa.dias": "Days of the month with imagery",
   "mapa.dia_sin_agua": "Pass with no valid water (clouds or glint)",
   "mapa.dia_con_sargazo": "FAI map",
-  "mapa.mes_bloqueado": "Earlier months: with sign-in, coming soon",
+  "mapa.mes_bloqueado": "Earlier months: expert access",
   "mapa.iniciar": "Sign in",
   "mapa.iniciar.txt": "Coming soon",
-  "mapa.ultimo_mes": "latest month",
+  "mapa.ultimo_mes": "published month",
   "mapa.buscar": "Search a beach, cay or town",
   "mapa.buscar.vacio": "We couldn't find that place in the four zones.",
   "mapa.acercar": "Zoom in",
@@ -197,5 +197,9 @@
   "album.vacio": "There are no images of this type for this coast.",
   "album.cuenta": "{n} images",
   "album.leyenda": "Scales",
-  "portada.titulo": "Puerto Rico's coastal water seen from space"
+  "portada.titulo": "Puerto Rico's coastal water seen from space",
+  "mapa.mes_anterior": "Previous month",
+  "mapa.mes_siguiente": "Next month",
+  "mapa.sin_sensor_mes": "{sensor} has no data in {mes}; showing Sentinel-2",
+  "mapa.mes_no_disponible": "{mes} is not available; showing {publicado}"
 }

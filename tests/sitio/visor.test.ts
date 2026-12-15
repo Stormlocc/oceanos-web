@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lecturaTesela, limitesTesela, elegirNivel, aMercator, pixelEn, EXT, type Geo } from '../../src/visor/teselas';
 import { tabla, pintar, hexARgb } from '../../src/visor/color';
 import { leerEstado, escribirEstado, POR_DEFECTO } from '../../src/visor/estado';
+import { mesesLinea } from '../../src/visor/meses';
 import { dentro, areaKm2, valoresDentro, estadisticas, percentil } from '../../src/visor/area';
 
 // Un COG como los de Ponce S2: nivel completo de zoom 14 (9,5546 m) y 5 overviews.
@@ -92,6 +93,15 @@ describe('mes en la URL', () => {
     expect(escribirEstado({ ...POR_DEFECTO, mes: '2025-12' })).toContain('mes=2025-12');
     expect(escribirEstado({ ...POR_DEFECTO })).not.toContain('mes=');
   });
+});
+
+describe('tira de meses', () => {
+  const todos = Array.from({ length: 21 }, (_, i) => { const d = new Date(Date.UTC(2025, i, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; }).reverse();
+  const indice = { version: 1 as const, meses: todos.map((mes) => ({ mes, sensores: ['S2' as const] })) };
+  it('termina en el actual', () => expect(mesesLinea(indice, '2026-01')).toEqual(['2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01']));
+  it('al principio completa hacia adelante', () => expect(mesesLinea(indice, '2025-02')).toEqual(['2025-01', '2025-02', '2025-03', '2025-04', '2025-05', '2025-06']));
+  it('con dos meses, los dos', () => expect(mesesLinea({ version: 1, meses: [{ mes: '2026-01', sensores: [] }, { mes: '2025-12', sensores: [] }] }, '2026-01')).toEqual(['2025-12', '2026-01']));
+  it('con uno, solo ese', () => expect(mesesLinea({ version: 1, meses: [{ mes: '2026-01', sensores: [] }] }, '2026-01')).toEqual(['2026-01']));
 });
 
 describe('área', () => {

@@ -66,10 +66,10 @@
   "mapa.dias": "Días del mes con imagen",
   "mapa.dia_sin_agua": "Pasada sin agua válida (nubes o reflejo)",
   "mapa.dia_con_sargazo": "mapa del FAI",
-  "mapa.mes_bloqueado": "Meses anteriores: con inicio de sesión, próximamente",
+  "mapa.mes_bloqueado": "Meses anteriores: acceso para expertos",
   "mapa.iniciar": "Iniciar sesión",
   "mapa.iniciar.txt": "Próximamente",
-  "mapa.ultimo_mes": "último mes",
+  "mapa.ultimo_mes": "mes publicado",
   "mapa.buscar": "Buscar una playa, cayo o pueblo",
   "mapa.buscar.vacio": "No encontramos ese lugar en las cuatro zonas.",
   "mapa.acercar": "Acercar",
@@ -197,5 +197,9 @@
   "album.vacio": "No hay imágenes de este tipo para esta costa.",
   "album.cuenta": "{n} imágenes",
   "album.leyenda": "Escalas",
-  "portada.titulo": "el agua de la costa de Puerto Rico vista desde satélite"
+  "portada.titulo": "el agua de la costa de Puerto Rico vista desde satélite",
+  "mapa.mes_anterior": "Mes anterior",
+  "mapa.mes_siguiente": "Mes siguiente",
+  "mapa.sin_sensor_mes": "{sensor} no tiene datos en {mes}; se muestra Sentinel-2",
+  "mapa.mes_no_disponible": "{mes} no está disponible; se muestra {publicado}"
 }

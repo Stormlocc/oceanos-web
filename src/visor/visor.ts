@@ -2,6 +2,8 @@
 import maplibregl, { type Map as MapaML, type StyleSpecification, type LayerSpecification } from 'maplibre-gl';
 import { FuenteCOG } from './fuente-datos';
 import { leerEstado, escribirEstado, type Estado } from './estado';
+import { mesesLinea, mesVecino } from './meses';
+import { mesValido } from './fuente-datos';
 import { tabla, gradienteCss, type Estilo } from './color';
 import { aMercator, EXT } from './teselas';
 import { valoresDentro, estadisticas, areaKm2, csv, type Punto } from './area';
@@ -10,7 +12,7 @@ import { capaPara, auxiliar, existeFamilia, diasDe, variablesDe, capasDe, origen
 import { FAMILIAS, ORDEN_PANEL, etiqueta, umbralesDe, posicion, cifra, nombreAlgoritmo, type Familia } from '../datos/variables';
 import { profundidadLuz } from '../datos/luz';
 import { ZONAS, SENSORES, zonaPorId } from '../datos/zonas';
-import type { Capa, Manifiesto, Sensor } from '../datos/tipos';
+import type { Capa, Manifiesto, Sensor, IndiceMeses } from '../datos/tipos';
 
 type Idioma = 'es' | 'en';
 const raiz = document.querySelector<HTMLElement>('.visor')!;
@@ -24,6 +26,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 const fuente = new FuenteCOG();
 let m: Manifiesto;
+let indice: IndiceMeses | null = null;   // historial (modo expertos); null = solo el mes publicado
+let publicadoMes = '';
 let estado: Estado = leerEstado(location.hash, ZONAS.map((z) => z.id));
 let mapa: MapaML;
 let mapaB: MapaML | null = null;
@@ -258,10 +262,27 @@ function pintarLeyenda(capa: Capa | null) {
 let reproduciendo = 0;
 function pintarTiempo() {
   const [a, n] = m.mes.split('-').map(Number);
-  const meses: string[] = [];
-  for (let i = 5; i >= 1; i--) { const d = new Date(Date.UTC(a, n - 1 - i, 1)); meses.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`); }
-  $('[data-meses]').innerHTML = meses.map((x) => `<li title="${esc(tt('mapa.mes_bloqueado'))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-candado"/></svg><span>${esc(mesCorto(x))}</span><span class="vh">${esc(tt('mapa.mes_bloqueado'))}</span></li>`).join('')
-    + `<li class="actual">${esc(mesNombre(m.mes))}, ${esc(tt('mapa.ultimo_mes'))}</li>`;
+  const tira = $('[data-meses]');
+  tira.classList.toggle('navegable', !!indice);
+  if (indice) {
+    // Expertos: los meses del historial, con flechas para recorrerlos todos.
+    const linea = mesesLinea(indice, m.mes);
+    const antes = mesVecino(indice, m.mes, -1), despues = mesVecino(indice, m.mes, 1);
+    const flecha = (destino: string | null, clave: string, dir: string) =>
+      `<li><button type="button" class="t-flecha" ${destino ? `data-mes="${destino}"` : 'disabled'} aria-label="${esc(tt(clave))}" title="${esc(tt(clave))}">${dir}</button></li>`;
+    tira.innerHTML = flecha(antes, 'mapa.mes_anterior', '‹')
+      + linea.map((x, k) => {
+        const anio = k === 0 || x.endsWith('-01') ? ` <small>${x.slice(2, 4)}</small>` : '';
+        if (x === m.mes) return `<li class="actual" aria-current="true">${esc(mesNombre(x))}${x === publicadoMes ? `, ${esc(tt('mapa.ultimo_mes'))}` : ''}</li>`;
+        return `<li><button type="button" data-mes="${x}" title="${esc(mesNombre(x))}">${esc(mesCorto(x))}${anio}</button></li>`;
+      }).join('')
+      + flecha(despues, 'mapa.mes_siguiente', '›');
+  } else {
+    const meses: string[] = [];
+    for (let i = 5; i >= 1; i--) { const d = new Date(Date.UTC(a, n - 1 - i, 1)); meses.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`); }
+    tira.innerHTML = meses.map((x) => `<li title="${esc(tt('mapa.mes_bloqueado'))}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-candado"/></svg><span>${esc(mesCorto(x))}</span><span class="vh">${esc(tt('mapa.mes_bloqueado'))}</span></li>`).join('')
+      + `<li class="actual">${esc(mesNombre(m.mes))}, ${esc(tt('mapa.ultimo_mes'))}</li>`;
+  }
   const dias = diasDe(m, estado.zona, estado.sensor, estado.familia, estado.variable);
   const porFecha = new Map(dias.map((d) => [d.fecha, d]));
   const total = new Date(Date.UTC(a, n, 0)).getUTCDate();
@@ -333,6 +354,26 @@ function cambiar(p: Partial<Estado>, pausar = true) {
     if (!('variable' in p)) estado.variable = undefined;
     if (!('min' in p)) { estado.min = undefined; estado.max = undefined; }
   }
+  aplicar();
+}
+
+/** Carga otro mes del historial. Conserva zona, familia y vista; borra el día (es del otro mes) y, si
+ *  el sensor no tiene datos ese mes, pasa a Sentinel-2 con un aviso. */
+let mesPedido = '';
+async function cambiarMes(mes: string, base: Estado = estado) {
+  if (reproduciendo) alternarPlay(true);
+  mesPedido = mes;
+  let nuevo: Manifiesto;
+  try { nuevo = await fuente.manifiesto(mes); } catch { aviso(tt('mapa.error'), true); return; }
+  if (mesPedido !== mes) return;                         // otro clic llegó antes
+  m = nuevo;
+  estado = { ...base, mes: mes === publicadoMes ? undefined : mes, dia: undefined };
+  const sensores = indice?.meses.find((x) => x.mes === mes)?.sensores ?? [];
+  if (!sensores.includes(estado.sensor)) {
+    aviso(tt('mapa.sin_sensor_mes', { sensor: sensorTxt(estado.sensor), mes: mesNombre(mes) }));
+    estado.sensor = 'S2';
+  }
+  if (estado.cortina?.sensor && !sensores.includes(estado.cortina.sensor)) estado.cortina = { ...estado.cortina, sensor: 'S2' };
   aplicar();
 }
 
@@ -704,6 +745,8 @@ function enlazar() {
     if (sen) { if (sen.getAttribute('aria-disabled') === 'true') { aviso(sen.title); return; } cambiar({ sensor: sen.dataset.sensor as Sensor, dia: undefined }); return; }
     const zon = t.closest<HTMLButtonElement>('[data-zona]');
     if (zon && zon.closest('.zonas')) { cambiar({ zona: zon.dataset.zona!, dia: undefined }); return; }
+    const mesB = t.closest<HTMLButtonElement>('[data-mes]');
+    if (mesB) { void cambiarMes(mesB.dataset.mes!); return; }
     const dia = t.closest<HTMLButtonElement>('[data-dia]');
     if (dia) { cambiar({ dia: dia.dataset.dia, obs: false }); return; }
     const modo = t.closest<HTMLButtonElement>('[data-modo]');
@@ -779,7 +822,13 @@ function enlazar() {
     const n = leerEstado(location.hash, ZONAS.map((z) => z.id));
     if (escribirEstado(n) === escribirEstado(estado)) return;
     const cambioDatos = escribirEstado({ ...n, vista: undefined }) !== escribirEstado({ ...estado, vista: undefined });
-    estado = { ...n };
+    const mesN = mesValido(indice, publicadoMes, n.mes).mes;
+    if (mesN !== m.mes) {
+      if (n.vista) { zonaPintada = n.zona; mapa.jumpTo({ center: [n.vista[0], n.vista[1]], zoom: n.vista[2] }); }
+      void cambiarMes(mesN, { ...n }).then(() => { modoCortina(!!estado.cortina); });
+      return;
+    }
+    estado = { ...n, mes: n.mes === publicadoMes ? undefined : n.mes };
     if (n.vista) { zonaPintada = n.zona; mapa.jumpTo({ center: [n.vista[0], n.vista[1]], zoom: n.vista[2] }); }
     if (cambioDatos) aplicar();
     modoCortina(!!n.cortina);
@@ -812,7 +861,13 @@ async function iniciar() {
   enlazar();
   iniciarBuscador();
   try {
-    m = await fuente.manifiesto();
+    const publicado = await fuente.publicado();
+    publicadoMes = publicado.mes;
+    indice = await fuente.meses();
+    const pedido = mesValido(indice, publicadoMes, estado.mes);
+    if (pedido.aviso) aviso(tt('mapa.mes_no_disponible', { mes: mesNombre(estado.mes!), publicado: mesNombre(publicadoMes) }));
+    estado.mes = pedido.mes === publicadoMes ? undefined : pedido.mes;
+    m = await fuente.manifiesto(pedido.mes);
   } catch {
     cargando.innerHTML = `<span></span>${esc(tt('mapa.error'))} <button class="boton oro" style="pointer-events:auto" onclick="location.reload()">${esc(tt('mapa.reintentar'))}</button>`;
     return;
