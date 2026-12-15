@@ -29,27 +29,34 @@ aws_() { aws --profile "$PERFIL" --region "$REGION" "$@"; }
 hacer() { if [[ "$MODO" == simular ]]; then printf '  + aws'; printf ' %q' "$@"; echo; else aws_ "$@"; fi; }
 paso() { echo; echo "» $*"; }
 
-politica_datos() {   # la política actual (o vacía) más la lectura pública de datos/publico/*
+politica_datos() {   # la política actual (o vacía), la lectura pública de datos/publico/* y el rechazo sin HTTPS
   python3 - "$1" infra/previa-datos-politica.json "$BUCKET" <<'PY'
 import json, sys
 actual, extra, bucket = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]
 politica = json.loads(actual) if actual.strip() else {'Version': '2012-10-17', 'Statement': []}
 extra['Resource'] = f'arn:aws:s3:::{bucket}/datos/publico/*'
 politica['Statement'] = [s for s in politica['Statement'] if s.get('Sid') != extra['Sid']] + [extra]
+if not any(s.get('Sid') == 'SoloHttps' for s in politica['Statement']):   # el bucket puede no tener política
+    politica['Statement'].append({'Sid': 'SoloHttps', 'Effect': 'Deny', 'Principal': '*', 'Action': 's3:*',
+                                  'Resource': [f'arn:aws:s3:::{bucket}', f'arn:aws:s3:::{bucket}/*'],
+                                  'Condition': {'Bool': {'aws:SecureTransport': 'false'}}})
 print(json.dumps(politica))
 PY
 }
 
 if [[ "$MODO" == --retirar ]]; then
-  paso "1. Restaurar la política de $BUCKET"
-  if [[ -s "$ANTERIOR" ]]; then hacer s3api put-bucket-policy --bucket "$BUCKET" --policy "file://$ANTERIOR"
-  else echo "  (no hay $ANTERIOR: se quita solo la regla PreviaLecturaDatos)"
-    actual=$(aws_ s3api get-bucket-policy --bucket "$BUCKET" --query Policy --output text)
-    hacer s3api put-bucket-policy --bucket "$BUCKET" --policy "$(python3 -c 'import json,sys; p=json.loads(sys.argv[1]); p["Statement"]=[s for s in p["Statement"] if s.get("Sid")!="PreviaLecturaDatos"]; print(json.dumps(p))' "$actual")"
-  fi
-  paso "2. Volver a bloquear el acceso público de $BUCKET"
+  # Primero se cierra: si algo falla después, los datos ya no son públicos.
+  paso "1. Volver a bloquear el acceso público de $BUCKET"
   hacer s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
     BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+  paso "2. Restaurar la política de $BUCKET"
+  if [[ -s "$ANTERIOR" ]]; then hacer s3api put-bucket-policy --bucket "$BUCKET" --policy "file://$ANTERIOR"
+  else echo "  (antes no había política: se quita la regla PreviaLecturaDatos y queda el rechazo sin HTTPS)"
+    actual=$(aws_ s3api get-bucket-policy --bucket "$BUCKET" --query Policy --output text)
+    resto=$(python3 -c 'import json,sys; p=json.loads(sys.argv[1]); p["Statement"]=[s for s in p["Statement"] if s.get("Sid")!="PreviaLecturaDatos"]; print(json.dumps(p) if p["Statement"] else "")' "$actual")
+    if [[ -n "$resto" ]]; then hacer s3api put-bucket-policy --bucket "$BUCKET" --policy "$resto"
+    else hacer s3api delete-bucket-policy --bucket "$BUCKET"; fi   # S3 rechaza una política sin reglas
+  fi
   paso "3. Quitar CORS de $BUCKET"
   hacer s3api delete-bucket-cors --bucket "$BUCKET"
   paso "4. Vaciar y borrar $PREVIA"
@@ -88,7 +95,7 @@ paso "2. Permitir políticas públicas en $BUCKET (las ACL públicas siguen bloq
 hacer s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
   BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=false,RestrictPublicBuckets=false
 
-paso "3. Política de $BUCKET: la actual más lectura pública de datos/publico/* (historial privado; nada de listar)"
+paso "3. Política de $BUCKET: la actual más lectura pública de datos/publico/* y rechazo sin HTTPS (historial privado; nada de listar)"
 nueva=$(politica_datos "$actual")
 [[ "$MODO" == simular ]] && echo "  (se suma a la política actual; regla que se añade:)" && python3 -m json.tool infra/previa-datos-politica.json | sed 's/^/    /'
 hacer s3api put-bucket-policy --bucket "$BUCKET" --policy "$nueva"

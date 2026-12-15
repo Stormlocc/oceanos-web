@@ -11,14 +11,18 @@ Una sola distribución de CloudFront sirve ambos prefijos desde el mismo dominio
 se compila con la URL de datos por defecto (`/datos/`) y no necesita `PUBLIC_DATOS_URL`. El bucket
 sigue privado; solo CloudFront lo lee, mediante Origin Access Control.
 
-## Estado (09-12-2026)
+## Estado (15-12-2026)
 
-- **Bucket `oceanos-web`:** creado el 09-12-2026. Es privado (sin acceso público), está cifrado con AES256, rechaza
-  conexiones sin HTTPS y queda fuera de la pila.
-- **Datos de septiembre:** subidos con `python -m exportador subir`.
+- **Bucket `oceanos-web`:** creado el 09-12-2026. Es privado (sin acceso público), está cifrado con AES256 y queda
+  fuera de la pila. Se creó sin política de bucket: el rechazo de conexiones sin HTTPS lo añade
+  `scripts/previa.sh --aplicar`, o la pila.
+- **Datos:** 2025-12 y 2026-01 en `datos/historial/` (privado) y 2026-01 en `datos/publico/`. Los de septiembre se borraron del bucket.
+- **Previa abierta el 15-12-2026:** http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/. Es público solo
+  `datos/publico/*` (enero de 2026) y el bucket `oceanos-web-previa`. Sin alarma de presupuesto propia. Se cierra con
+  `scripts/previa.sh --retirar`.
 - **CloudFront: bloqueado.** AWS rechazó crear la distribución con este mensaje: "Your account must be verified before
   you can add new CloudFront resources". Hay que abrir un caso en AWS Support (cuenta 811597948516) y pegar ese
-  mensaje. Mientras no se resuelva, el sitio no tiene dirección pública.
+  mensaje. Mientras no se resuelva, el sitio solo tiene la dirección de la previa.
 
 La plantilla ya no crea el bucket por defecto (`CrearBucket=no`). Para una cuenta nueva:
 `--parameter-overrides CrearBucket=si`.
@@ -95,9 +99,9 @@ $P subir --salida datos-locales/web                                             
 - **Qué sigue privado:**
   - `datos/historial/` se sube, pero no se abre: S3 no puede pedir inicio de sesión. Se abrirá solo a expertos con CloudFront y Cognito.
   - `sitio/`, `catalog/` y `oceanos-archivo`.
-  - Se mantiene el rechazo de conexiones sin HTTPS.
+  - Se rechazan las conexiones sin HTTPS a `oceanos-web` (la regla se añade si no estaba y se queda al retirar).
 - **Dirección:** `http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/`. Va por HTTP, así que el navegador muestra «No seguro». No se indexa (`noindex` y `robots.txt`).
-- **Política anterior:** se guarda en `infra/.politica-anterior.json` (ignorado por git), y `--retirar` la restaura.
+- **Política anterior:** se guarda en `infra/.politica-anterior.json` (ignorado por git), y `--retirar` la restaura; si no había, quita solo la regla de lectura pública.
 - **Alarma de presupuesto:** `CORREO=... scripts/previa.sh --aplicar` crea una de 20 USD/mes.
 - **Antes de la fase 2:** correr `scripts/previa.sh --retirar` antes de crear la pila `w2c-sitio`, porque su política reemplaza la del bucket. Después se protege `datos/historial/*` con cookies firmadas y cuentas de Cognito (ver `docs/superpowers/plans/2026-12-14-previa-expertos-meses.md`).
 
