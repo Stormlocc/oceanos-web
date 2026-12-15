@@ -2,14 +2,19 @@
 // geotiff.js por rangos HTTP; mañana (B) puede llamar a TiTiler sin tocar los
 // componentes, que solo conocen esta interfaz.
 import { fromUrl, Pool, type GeoTIFF, type GeoTIFFImage } from 'geotiff';
-import type { Capa, Manifiesto } from '../datos/tipos';
-import { urlDatos } from '../config';
+import type { Capa, IndiceMeses, Manifiesto } from '../datos/tipos';
+import { modo as modoCompilado, urlDatos, type Modo } from '../config';
 import { lecturaTesela, pixelEn, TAM, type Geo } from './teselas';
 import { pintar, type Estilo } from './color';
 import type { Ventana } from './area';
 
 export interface FuenteDatos {
-  manifiesto(): Promise<Manifiesto>;
+  /** El mes que ve el público (publico/ultimo.json). */
+  publicado(): Promise<Manifiesto>;
+  /** Índice del historial; null en modo público o si no hay acceso (403/404). */
+  meses(): Promise<IndiceMeses | null>;
+  /** Manifiesto de un mes del historial; sin mes, o con el publicado, el publicado. */
+  manifiesto(mes?: string): Promise<Manifiesto>;
   url(capa: Capa): string;
   /** PNG de la tesela pintada con el estilo, o null si la tesela no toca la capa. */
   tesela(capa: Capa, z: number, x: number, y: number, estilo: Estilo, signal?: AbortSignal): Promise<ArrayBuffer | null>;
@@ -29,21 +34,59 @@ function crearPool(): Pool | undefined {
   } catch { return undefined; }
 }
 
+/** El mes pedido si está en el índice; si no, el publicado, con aviso cuando se pidió otro. */
+export function mesValido(indice: IndiceMeses | null, publicado: string, mes?: string): { mes: string; aviso: boolean } {
+  if (!mes || mes === publicado) return { mes: publicado, aviso: false };
+  return indice?.meses.some((m) => m.mes === mes) ? { mes, aviso: false } : { mes: publicado, aviso: true };
+}
+
 export class FuenteCOG implements FuenteDatos {
   private abiertos = new Map<string, Promise<Abierto>>();
-  private man?: Promise<Manifiesto>;
+  private jsons = new Map<string, Promise<unknown>>();
   private pool = crearPool();
+  private modo: Modo;
+  private pedir: typeof fetch;
+  private indice?: Promise<IndiceMeses | null>;
+  /** Las capas salen del historial solo si se pudo leer su índice. */
+  private historial = false;
 
-  manifiesto(): Promise<Manifiesto> {
-    this.man ??= fetch(urlDatos('ultimo.json')).then((r) => {
-      if (!r.ok) throw new Error(`ultimo.json: ${r.status}`);
-      return r.json();
-    });
-    this.man.catch(() => { this.man = undefined; });
-    return this.man;
+  constructor(opciones: { modo?: Modo; fetch?: typeof fetch } = {}) {
+    this.modo = opciones.modo ?? modoCompilado();
+    this.pedir = opciones.fetch ?? ((...a) => fetch(...a));
   }
 
-  url(capa: Capa): string { return urlDatos(capa.ruta); }
+  /** JSON de la raíz de datos, una petición por ruta; si falla, se puede volver a pedir. */
+  private json<T>(rel: string): Promise<T> {
+    let p = this.jsons.get(rel) as Promise<T> | undefined;
+    if (!p) {
+      p = this.pedir(urlDatos(rel)).then((r) => {
+        if (!r.ok) throw Object.assign(new Error(`${rel}: ${r.status}`), { status: r.status });
+        return r.json() as Promise<T>;
+      });
+      this.jsons.set(rel, p);
+      p.catch(() => this.jsons.delete(rel));
+    }
+    return p;
+  }
+
+  publicado(): Promise<Manifiesto> { return this.json<Manifiesto>('publico/ultimo.json'); }
+
+  meses(): Promise<IndiceMeses | null> {
+    if (this.modo !== 'expertos') return Promise.resolve(null);
+    this.indice ??= this.json<IndiceMeses>('historial/meses.json').then(
+      (i) => { this.historial = true; return i; },
+      () => { this.indice = undefined; return null; });
+    return this.indice;
+  }
+
+  async manifiesto(mes?: string): Promise<Manifiesto> {
+    if (!mes || !this.historial) return this.publicado();
+    const pub = this.jsons.get('publico/ultimo.json') as Promise<Manifiesto> | undefined;
+    if (pub && (await pub.catch(() => null))?.mes === mes) return pub;
+    return this.json<Manifiesto>(`historial/${mes}/manifiesto.json`);
+  }
+
+  url(capa: Capa): string { return urlDatos(`${this.historial ? 'historial' : 'publico'}/${capa.ruta}`); }
 
   private abrir(capa: Capa): Promise<Abierto> {
     const u = this.url(capa);

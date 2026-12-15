@@ -2,13 +2,12 @@
 // carta i está en el desplazamiento pistaTop + i·paso. Arrastrar, la rueda y
 // las flechas solo mueven la página. Cada carta se ubica con una función pura
 // de su distancia al centro.
-import { urlDatos } from '../config';
 import { t, nombreMes, nombreDia, ruta, type Idioma } from '../i18n';
 import { hallazgos, enlaceVisor, type Hallazgo } from '../datos/hallazgos';
 import { cifra, FAMILIAS } from '../datos/variables';
 import { zonaPorId, SENSORES } from '../datos/zonas';
 import type { Manifiesto } from '../datos/tipos';
-import { manifiesto } from './mes';
+import { manifiesto, urlPublico } from './mes';
 
 export interface Texto { titulo: string; sub: string; texto: string; alt: string; enlace: string; imagen: string | null }
 
@@ -46,7 +45,7 @@ export function textoDe(h: Hallazgo, m: Manifiesto, lang: Idioma): Texto {
     texto,
     alt: t(lang, 'hallazgo.alt', { familia: lang === 'es' ? familiaImg.toLowerCase() : familiaImg, zona: nombreZona(h.zona), sensor: nombreSensor(sensor), cuando: cuandoImg }),
     enlace: ruta(lang, 'mapa') + enlaceVisor(h),
-    imagen: i ? urlDatos(i.vista.ruta) : null,
+    imagen: i ? urlPublico(i.vista.ruta) : null,
   };
 }
 

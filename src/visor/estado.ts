@@ -14,6 +14,7 @@ export interface Estado {
   min?: number; max?: number;       // límites propios de la escala
   cortina?: { sensor?: Sensor; familia?: Familia };
   obs?: boolean;             // capa de n.º de observaciones
+  mes?: string;              // AAAA-MM del historial; ausente = el mes publicado
 }
 
 const FAMILIAS: Familia[] = ['turbidez', 'sedimentos', 'clorofila', 'ndci', 'luz', 'sargazo'];
@@ -41,6 +42,7 @@ export function leerEstado(hash: string, zonas: string[]): Estado {
   const cs = p.get('cs') as Sensor, cv = p.get('cv') as Familia;
   if (SENSORES.includes(cs) || FAMILIAS.includes(cv)) e.cortina = { sensor: SENSORES.includes(cs) ? cs : undefined, familia: FAMILIAS.includes(cv) ? cv : undefined };
   if (p.get('obs') === '1') e.obs = true;
+  const mes = p.get('mes'); if (mes && /^\d{4}-\d{2}$/.test(mes)) e.mes = mes;
   return e;
 }
 
@@ -56,5 +58,6 @@ export function escribirEstado(e: Estado): string {
   if (e.cortina?.sensor) p.set('cs', e.cortina.sensor);
   if (e.cortina?.familia) p.set('cv', e.cortina.familia);
   if (e.obs) p.set('obs', '1');
+  if (e.mes) p.set('mes', e.mes);
   return '#' + p.toString();
 }

@@ -1,7 +1,6 @@
 // Álbum del mes. En la portada arma las ocho láminas destacadas y pone en el enlace cuántas
 // hay en total. En la página del álbum arma todas y las filtra por costa y tipo. En los dos
 // modos dibuja las olas del fondo, que avanzan con el scroll; las láminas quedan quietas.
-import { urlDatos } from '../config';
 import { t, nombreMes, nombreDia, ruta, type Idioma } from '../i18n';
 import { familiaDe, FAMILIAS } from '../datos/variables';
 import { ZONAS, zonaPorId, SENSORES } from '../datos/zonas';
@@ -9,7 +8,7 @@ import { ORDEN_SENSORES } from '../datos/manifiesto';
 import { destacadas, filas, type Lamina } from '../datos/album';
 import { FOTOS } from '../fotos';
 import type { Capa, Manifiesto, Sensor, Vista } from '../datos/tipos';
-import { manifiesto } from './mes';
+import { manifiesto, urlPublico } from './mes';
 
 const ORDEN_FAMILIA = ['turbidez', 'clorofila', 'luz', 'sargazo'];
 
@@ -34,7 +33,7 @@ function tesela(m: Manifiesto, capa: Capa, vista: Vista, lang: Idioma): HTMLLIEl
   li.innerHTML = '<a><figure><div class="recorte"><img loading="lazy" decoding="async"></div><figcaption><span></span><span></span><span></span></figcaption></figure></a>';
   li.querySelector('a')!.href = ruta(lang, 'mapa') + '#' + p.toString();
   const img = li.querySelector('img')!;
-  img.src = urlDatos(vista.ruta);
+  img.src = urlPublico(vista.ruta);
   if (vista.ancho && vista.alto) { img.width = vista.ancho; img.height = vista.alto; }
   img.alt = t(lang, 'hallazgo.alt', { familia: lang === 'es' ? nombre.toLowerCase() : nombre, zona: zona?.nombre ?? capa.zona, sensor: nombreSensor(capa.sensor, lang), cuando });
   const [fam_, costa, detalle] = li.querySelectorAll('figcaption span');

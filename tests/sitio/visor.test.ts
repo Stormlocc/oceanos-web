@@ -82,6 +82,18 @@ describe('estado en la URL', () => {
   });
 });
 
+describe('mes en la URL', () => {
+  it('lee mes=AAAA-MM', () => expect(leerEstado('#z=fajardo_culebra&mes=2025-12', ['fajardo_culebra']).mes).toBe('2025-12'));
+  it('ignora meses mal escritos', () => {
+    expect(leerEstado('#mes=2025-3', []).mes).toBeUndefined();
+    expect(leerEstado('#mes=x', []).mes).toBeUndefined();
+  });
+  it('escribe el mes solo si lo hay (el visor lo quita cuando es el publicado)', () => {
+    expect(escribirEstado({ ...POR_DEFECTO, mes: '2025-12' })).toContain('mes=2025-12');
+    expect(escribirEstado({ ...POR_DEFECTO })).not.toContain('mes=');
+  });
+});
+
 describe('área', () => {
   const cuadrado: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
   it('punto en polígono', () => {
