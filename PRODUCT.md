@@ -45,7 +45,7 @@ Los datos son propios. Salen del sistema OCEANOS, que procesa con ACOLITE Sentin
 - **Paleta:** `colores/` (base `#61949B`, escala turquesa "agua preciosa" de acento, dorados solo para el sargazo).
 - **Mundo visual:** "Inmersión", elegido con impeccable el 09-12-2026. El sitio es una columna de agua: la superficie turquesa para las páginas de lectura y lo hondo para el visor. Reemplaza a la primera dirección, "Arrecife". El contrato está en `.impeccable/surfaces/src-pages-index-astro.md`.
 - **Tipografía:** una sola familia, Recursive (sans y MONO para las cifras). Manrope fue rechazada por común.
-- **Patrocinio y socios:** NASA (programa IDS NNH22ZDA001N) y las instituciones socias se nombran solo en texto, nunca con sus logotipos.
+- **Patrocinio y socios:** el sitio no los menciona, ni en texto ni con logotipos (decisión del 15-12-2026). Los créditos de los datos satelitales sí se mantienen.
 
 ## Evidence on Hand
 

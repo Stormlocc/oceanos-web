@@ -55,7 +55,3 @@ Not every pollution source shows up in land cover maps or public geodatabases: c
 ## Semi-permanent streamflow and water quality monitoring
 
 This component will provide data on how discharge and water quality respond to seasons and individual storms. Monitoring points will sit as close as possible to the watershed outlets, so the data will also help calibrate hydrological and water quality models and interpret marine monitoring.
-
-## Funding and partners
-
-Water2Coast is funded by NASA's Interdisciplinary Science (IDS) program, solicitation NNH22ZDA001N, with Environmental Mapping Consultants LLC, the University of Texas at Austin, Sociedad Ambiente Marino and UMass Boston.

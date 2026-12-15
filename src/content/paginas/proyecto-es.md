@@ -55,7 +55,3 @@ No todas las fuentes de contaminación aparecen en los mapas de cobertura o en l
 ## Monitoreo semipermanente de caudal y calidad del agua
 
 Este componente dará datos sobre cómo cambian el caudal y la calidad del agua con las estaciones y con cada aguacero. Los puntos estarán lo más cerca posible de la desembocadura de las cuencas, así que también servirán para calibrar modelos hidrológicos y de calidad del agua y para interpretar el monitoreo marino.
-
-## Financiamiento y socios
-
-Water2Coast está financiado por el programa Interdisciplinary Science (IDS) de la NASA, convocatoria NNH22ZDA001N. Participan Environmental Mapping Consultants LLC, la Universidad de Texas en Austin, Sociedad Ambiente Marino y UMass Boston.

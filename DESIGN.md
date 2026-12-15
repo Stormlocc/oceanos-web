@@ -349,4 +349,4 @@ Barra del fondo del visor: botón circular `agua-400`, meses bloqueados con cand
 - **Don't** convertir las secciones de la superficie en rejillas de tarjetas.
 - **Don't** poner antetítulos en mayúsculas con tracking abierto sobre los titulares.
 - **Don't** usar bibliotecas de íconos ni íconos de glifo; solo el sprite propio.
-- **Don't** mostrar logotipos de la NASA ni de las instituciones socias; se nombran solo en texto.
+- **Don't** mostrar ni nombrar el financiamiento o las instituciones socias, ni en texto ni con logotipos. Los créditos de los datos satelitales sí se mantienen.
