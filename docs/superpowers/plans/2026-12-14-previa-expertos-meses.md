@@ -12,7 +12,7 @@
 - `publico/` tiene solo el mes publicado (`publico/<mes>/` y `publico/ultimo.json`).
 
 El exportador siempre escribe en el historial. `publicar --mes` copia un mes al árbol público, con enlaces duros en local y copia dentro de S3 en AWS. El sitio funciona en modo `publico` (portada y mapa del mes publicado) o `expertos` (mapa con todos los meses).
-- En la demo, el modo `expertos` se fija al compilar y el acceso es libre.
+- En la demo solo `datos/publico/*` es legible (enero) y el sitio va en modo público. El historial (dic + ene) se sube pero queda privado (decisión del 15-12-2026).
 - En la fase 2, CloudFront protege `datos/historial/*` con cookies firmadas que entrega una Lambda tras el inicio de sesión de Cognito, y el modo se decide en el navegador según la sesión.
 
 **Tech Stack:** Python (exportador sobre OCEANOS, boto3), Astro + TypeScript (vitest), AWS S3 (perfil `oceanos`, us-east-2), bash. En la fase 2 se suman CloudFront, Cognito y Lambda.
@@ -29,7 +29,7 @@ El exportador siempre escribe en el historial. `publicar --mes` copia un mes al 
 - **Ninguna acción en AWS ni `git push` sin aprobación del usuario en el momento.** Los scripts simulan por defecto y solo actúan con `--aplicar`.
 - **`/mnt/e/storage` es de solo lectura.** No se detienen procesos ajenos: otra sesión escribe la fusión de 2026-09 y sube a `oceanos-archivo`.
 - **Meses de la demo:** `2025-12` y `2026-01`, ambos con superimagen completa. El mes público de la demo es `2026-01`.
-- **Lo público se limita a `datos/*` en `oceanos-web` y al bucket `oceanos-web-previa`.**
+- **Lo público se limita a `datos/publico/*` en `oceanos-web` y al bucket `oceanos-web-previa`.** `datos/historial/` se sube pero queda privado hasta la fase 2.
   - No se concede `s3:ListBucket` a nadie.
   - `sitio/` y `catalog/` siguen privados.
   - Se mantiene la regla que rechaza conexiones sin HTTPS.

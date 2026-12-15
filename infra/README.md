@@ -70,7 +70,7 @@ Bajo `datos/` hay dos árboles:
 | Árbol | Qué contiene | Quién lo ve |
 |---|---|---|
 | `datos/publico/` | el mes publicado (`<mes>/…`) y `ultimo.json` | todos |
-| `datos/historial/` | todos los meses (`<mes>/…` con su `manifiesto.json`) y `meses.json` | expertos (en la previa, cualquiera con el enlace) |
+| `datos/historial/` | todos los meses (`<mes>/…` con su `manifiesto.json`) y `meses.json` | expertos con cuenta (fase 2); hasta entonces, privado |
 
 Flujo de cada mes (los tres primeros pasos son locales):
 
@@ -90,9 +90,12 @@ $P subir --salida datos-locales/web                                             
 `scripts/previa.sh` simula por defecto; `--aplicar` la abre y `--retirar` la deshace.
 
 - **Qué queda público:**
-  - Lectura (no listado) de `datos/*` en `oceanos-web`, por el endpoint HTTPS de S3, con CORS para `Range`.
-  - El bucket `oceanos-web-previa` con el sitio, compilado en modo expertos (`PUBLIC_MODO=expertos`): el mapa recorre todos los meses del historial sin pedir cuenta.
-  - `sitio/`, `catalog/` y `oceanos-archivo` siguen privados, y se mantiene el rechazo de conexiones sin HTTPS.
+  - Lectura (no listado) de `datos/publico/*` en `oceanos-web` (el mes publicado), por el endpoint HTTPS de S3, con CORS para `Range`.
+  - El bucket `oceanos-web-previa` con el sitio, compilado en modo público.
+- **Qué sigue privado:**
+  - `datos/historial/` se sube, pero no se abre: S3 no puede pedir inicio de sesión. Se abrirá solo a expertos con CloudFront y Cognito.
+  - `sitio/`, `catalog/` y `oceanos-archivo`.
+  - Se mantiene el rechazo de conexiones sin HTTPS.
 - **Dirección:** `http://oceanos-web-previa.s3-website.us-east-2.amazonaws.com/es/`. Va por HTTP, así que el navegador muestra «No seguro». No se indexa (`noindex` y `robots.txt`).
 - **Política anterior:** se guarda en `infra/.politica-anterior.json` (ignorado por git), y `--retirar` la restaura.
 - **Alarma de presupuesto:** `CORREO=... scripts/previa.sh --aplicar` crea una de 20 USD/mes.

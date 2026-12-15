@@ -5,8 +5,9 @@
 #   scripts/previa.sh --aplicar    # abre la lectura de datos/ y publica el sitio en oceanos-web-previa
 #   scripts/previa.sh --retirar    # deshace todo lo anterior (antes de crear la pila w2c-sitio)
 #
-# Qué queda público: solo datos/* de oceanos-web (lectura, sin listar) y el bucket de la previa.
-# sitio/, catalog/ y oceanos-archivo siguen privados; se mantiene el rechazo de conexiones sin HTTPS.
+# Qué queda público: solo datos/publico/* de oceanos-web (el mes publicado; lectura, sin listar) y el bucket de
+# la previa. datos/historial/ (todos los meses) sigue privado hasta la fase 2 (CloudFront y cuentas de expertos),
+# igual que sitio/, catalog/ y oceanos-archivo; se mantiene el rechazo de conexiones sin HTTPS.
 # Variables: AWS_PROFILE (oceanos), BUCKET (oceanos-web), PREVIA (oceanos-web-previa), REGION (us-east-2),
 # CORREO (aviso de la alarma de presupuesto de 20 USD; sin él no se crea la alarma).
 set -euo pipefail
@@ -28,12 +29,12 @@ aws_() { aws --profile "$PERFIL" --region "$REGION" "$@"; }
 hacer() { if [[ "$MODO" == simular ]]; then printf '  + aws'; printf ' %q' "$@"; echo; else aws_ "$@"; fi; }
 paso() { echo; echo "» $*"; }
 
-politica_datos() {   # la política actual (o vacía) más la lectura pública de datos/*
+politica_datos() {   # la política actual (o vacía) más la lectura pública de datos/publico/*
   python3 - "$1" infra/previa-datos-politica.json "$BUCKET" <<'PY'
 import json, sys
 actual, extra, bucket = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]
 politica = json.loads(actual) if actual.strip() else {'Version': '2012-10-17', 'Statement': []}
-extra['Resource'] = f'arn:aws:s3:::{bucket}/datos/*'
+extra['Resource'] = f'arn:aws:s3:::{bucket}/datos/publico/*'
 politica['Statement'] = [s for s in politica['Statement'] if s.get('Sid') != extra['Sid']] + [extra]
 print(json.dumps(politica))
 PY
@@ -57,8 +58,8 @@ if [[ "$MODO" == --retirar ]]; then
   exit 0
 fi
 
-paso "0. Compilar la previa (modo expertos, sin indexar, datos en $DATOS_URL)"
-PUBLIC_PREVIA=1 PUBLIC_MODO=expertos PUBLIC_DATOS_URL="$DATOS_URL" npm run build --silent
+paso "0. Compilar la previa (modo público: solo el mes publicado; sin indexar; datos en $DATOS_URL)"
+PUBLIC_PREVIA=1 PUBLIC_DATOS_URL="$DATOS_URL" npm run build --silent
 cp scripts/robots-previa.txt dist/robots.txt
 
 if [[ "$MODO" == --aplicar ]]; then
@@ -87,7 +88,7 @@ paso "2. Permitir políticas públicas en $BUCKET (las ACL públicas siguen bloq
 hacer s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
   BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=false,RestrictPublicBuckets=false
 
-paso "3. Política de $BUCKET: la actual más lectura pública de datos/* (nada de listar)"
+paso "3. Política de $BUCKET: la actual más lectura pública de datos/publico/* (historial privado; nada de listar)"
 nueva=$(politica_datos "$actual")
 [[ "$MODO" == simular ]] && echo "  (se suma a la política actual; regla que se añade:)" && python3 -m json.tool infra/previa-datos-politica.json | sed 's/^/    /'
 hacer s3api put-bucket-policy --bucket "$BUCKET" --policy "$nueva"
