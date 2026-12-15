@@ -1,0 +1,3 @@
+# Previa para expertos: que ningún buscador la indexe.
+User-agent: *
+Disallow: /

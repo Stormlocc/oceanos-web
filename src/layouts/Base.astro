@@ -24,6 +24,7 @@ const p = pagina === 'inicio' ? '' : pagina;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {import.meta.env.PUBLIC_PREVIA === '1' && <meta name="robots" content="noindex, nofollow" />}   {/* previa para expertos: fuera de los buscadores */}
     <title>{tituloCompleto}</title>
     <meta name="description" content={desc} />
     <meta name="theme-color" content={oscuro ? '#0D0D0D' : '#F5F5F3'} />
